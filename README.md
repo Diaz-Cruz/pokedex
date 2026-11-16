@@ -10,9 +10,11 @@ La app muestra el catálogo de Pokémon en una lista: imagen, número (`#025`), 
 - **Sin conexión, con datos.** Muestra el catálogo guardado. Las imágenes ya vistas salen de la caché en disco; las que nunca se descargaron muestran un icono de respaldo.
 - **Sin conexión, sin datos.** Explica que aún no hay Pokémon descargados y ofrece «Reintentar».
 
-| Catálogo | Sin conexión y sin datos |
-| --- | --- |
-| <img src="docs/capturas/catalogo.png" width="260"> | <img src="docs/capturas/sin-conexion.png" width="260"> |
+| Catálogo en línea | Sin conexión, con datos | Sin conexión y sin datos | Sincronizando |
+| --- | --- | --- | --- |
+| <img src="docs/capturas/catalogo.png" width="200"> | <img src="docs/capturas/indicador-sin-conexion.png" width="200"> | <img src="docs/capturas/sin-conexion.png" width="200"> | <img src="docs/capturas/indicador-sincronizando.png" width="200"> |
+
+En lo alto de todas las pantallas hay un indicador con el estado de la conexión, de cuándo son los datos y si se está sincronizando.
 
 La pantalla no toma decisiones: recibe un `CatalogViewState` ya calculado y lo traduce a widgets con un `switch` exhaustivo. La lista usa `ListView.builder`, que construye solo las filas visibles. Cada fila tiene una sola etiqueta de accesibilidad ("Número 25, Pikachu, tipo Electric") y los chips de tipo llevan siempre el nombre, no solo el color.
 
@@ -276,7 +278,7 @@ El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si e
 - **Dirección:** unidireccional, de PokeAPI a la base local.
 - **Carga inicial:** el listado completo del catálogo en segundo plano, por páginas de 200. Los datos del detalle se pedirán bajo demanda.
 - **Vigencia:** 24 horas desde el último sync completo. El catálogo de PokeAPI casi no cambia y el límite es de 100 peticiones por hora, así que volver a descargarlo en cada arranque gasta cuota sin traer datos nuevos. Un sync fallido o incompleto no cuenta como vigente.
-- **Disparadores:** al arrancar, y de forma manual con «Reintentar» o deslizando la lista hacia abajo. Los manuales fuerzan el sync ignorando la vigencia.
+- **Disparadores:** al arrancar, al recuperar la conexión, y de forma manual con «Reintentar» o deslizando la lista hacia abajo. Solo los manuales fuerzan el sync ignorando la vigencia.
 - **Identificación y duplicados:** la PK es el id de PokeAPI y las escrituras son upsert (`ON CONFLICT DO UPDATE`), nunca `INSERT OR REPLACE`, que borra la fila y dispararía las claves foráneas de los favoritos. Los vínculos de tipos se borran y reinsertan por Pokémon. El sync es idempotente: repetirlo deja el mismo resultado.
 - **Interrupciones:** cada página se guarda junto con su progreso (`next_offset`) en un solo batch, que es una transacción: o están los dos en disco o ninguno. Si el sync se corta, el siguiente continúa desde `next_offset`. Si la app muere mientras sincroniza, el `syncing` que quedó en disco se marca como `failed` al arrancar.
 - **Concurrencia:** single-flight. Si ya hay un sync en curso, una segunda llamada recibe el mismo `Future` y no lanza otro.
@@ -310,6 +312,46 @@ Estados en `sync_metadata`:
 Las propiedades están cubiertas en `test/features/catalog/data/catalog_sync_service_test.dart`: sync completo, sin duplicados tras tres syncs, reanudación tras un fallo, llamadas simultáneas, favoritos intactos, vigencia y limpieza del `syncing` huérfano.
 
 La decisión de usar la base local como única fuente de verdad está en [ADR-001](docs/adr/001-base-local-fuente-de-verdad.md).
+
+## Gestión de conectividad
+
+"Estar conectado" son tres preguntas distintas: si hay una red activa, si hay salida a Internet y si la API responde. En el avance, **En línea significa salida real a Internet**, no solo Wi-Fi conectado. Un Wi-Fi sin Internet se muestra como "Sin conexión".
+
+### Dos fuentes
+
+- `connectivity_plus` avisa al instante cuando cambia la interfaz de red (modo avión, cambio de Wi-Fi). Si no hay ninguna interfaz, es "Sin conexión" sin más comprobaciones. Si la hay, solo sabe que existe, no que tenga Internet.
+- `internet_connection_checker_plus` hace peticiones reales para confirmar la salida y repite la comprobación cada 10 segundos. Detecta el caso en que el Wi-Fi sigue conectado pero el router perdió Internet.
+
+La salida se comprueba contra Cloudflare (`one.one.one.one`) e `icanhazip.com`, no contra PokeAPI. Dos motivos: el límite de 100 peticiones por hora, que un monitor periódico agotaría en minutos, y que "hay Internet" y "la API responde" son preguntas separadas.
+
+### Dos dimensiones
+
+La conexión y la sincronización son independientes y el modelo las guarda en campos separados (`ConnectivityBannerState`): `network` (comprobando, en línea, sin conexión) e `isSyncing`, más `lastSuccessAt` para la vigencia de los datos. Con un solo enum no se podría representar "en línea y sincronizando". Que haya red no significa que los datos estén actualizados; por eso la segunda línea del indicador dice de cuándo son.
+
+### Histéresis
+
+```mermaid
+stateDiagram-v2
+    [*] --> Comprobando
+    Comprobando --> EnLinea: hay salida
+    Comprobando --> SinConexion: sin salida
+    EnLinea --> SinConexion: 2 s seguidos sin salida
+    SinConexion --> EnLinea: vuelve la salida (lanza sync)
+```
+
+Bajar a "Sin conexión" exige 2 segundos seguidos sin salida; volver a "En línea" es inmediato. Una red móvil puede perder la salida un instante y sin esa espera el indicador parpadearía. Dos segundos absorben esos cortes y siguen siendo poco para que el modo avión se note casi al momento. Una prueba verifica el umbral: a 1,9 s sigue en línea, a 2,1 s ya no.
+
+### Indicador global
+
+El indicador se coloca en `MaterialApp.builder`, que envuelve al `Navigator`: toda pantalla se dibuja debajo de él, ninguna tiene que incluirlo y ninguna puede olvidarlo. Cada estado tiene icono y texto, no solo color, y una etiqueta de accesibilidad completa con `liveRegion` para que el lector de pantalla anuncie los cambios. La sincronización se muestra con una barra de 2 px dentro del indicador, sin bloquear nada.
+
+### Reconexión automática
+
+Al pasar de "Sin conexión" a "En línea" se lanza un sync sin forzar. Si el último falló o quedó a medias, se reanuda; si el catálogo está vigente, no pide nada.
+
+### Pendiente
+
+El estado "Servicio no disponible" (hay Internet pero la API no responde), que requiere una comprobación de PokeAPI por eventos y no por temporizador, y el mecanismo para simular la API caída.
 
 ## Limitaciones conocidas
 

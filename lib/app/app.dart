@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/connectivity/network_status.dart';
+import '../core/connectivity/network_status_controller.dart';
 import '../features/catalog/presentation/providers/catalog_providers.dart';
 import '../features/catalog/presentation/screens/catalog_screen.dart';
+import 'connectivity_banner/connectivity_banner.dart';
 
 class PokedexApp extends ConsumerStatefulWidget {
   const PokedexApp({super.key});
@@ -29,11 +32,29 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(networkStatusProvider, (previous, next) {
+      if (previous == NetworkStatus.offline && next == NetworkStatus.online) {
+        unawaited(ref.read(catalogRefreshProvider.notifier).refresh());
+      }
+    });
+
     const seed = Color(0xFFE3350D);
     return MaterialApp(
       title: 'Pokédex',
       theme: ThemeData(colorSchemeSeed: seed),
       darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark),
+      builder: (context, child) => Column(
+        children: [
+          const ConnectivityBanner(),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: child!,
+            ),
+          ),
+        ],
+      ),
       home: const CatalogScreen(),
     );
   }
