@@ -29,7 +29,7 @@ lib/
   app/                         MaterialApp, tema, indicador de conectividad
   core/
     database/                  tablas Drift, AppDatabase y su provider único
-    sync/                      estado y coordinador de la sincronización
+    sync/                      estado de la sincronización (SyncStatus)
     network/                   cliente GraphQL
     connectivity/              monitor de conectividad
     error/                     tipos de error (Failure)
@@ -40,6 +40,7 @@ lib/
         dto/                   respuestas GraphQL tipadas
         datasources/           fuente remota (GraphQL) y local (Drift)
         mappers/               DTO → tabla → entidad
+        catalog_sync_service   coordinador de la sincronización
       presentation/
         providers/             estado Riverpod
         screens/               pantallas
@@ -186,6 +187,46 @@ Una respuesta con `data` y `errors` a la vez se trata como error: no dice qué p
 ### Caché del cliente
 
 El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si el cliente GraphQL también cacheara habría dos copias de los datos y dos fuentes de verdad.
+
+## Estrategia de sincronización
+
+- **Dirección:** unidireccional, de PokeAPI a la base local.
+- **Carga inicial:** el listado completo del catálogo en segundo plano, por páginas de 200. Los datos del detalle se pedirán bajo demanda.
+- **Vigencia:** 24 horas desde el último sync completo. El catálogo de PokeAPI casi no cambia y el límite es de 100 peticiones por hora, así que volver a descargarlo en cada arranque gasta cuota sin traer datos nuevos. Un sync fallido o incompleto no cuenta como vigente.
+- **Disparadores:** al arrancar y con «Reintentar», que fuerza el sync ignorando la vigencia.
+- **Identificación y duplicados:** la PK es el id de PokeAPI y las escrituras son upsert (`ON CONFLICT DO UPDATE`), nunca `INSERT OR REPLACE`, que borra la fila y dispararía las claves foráneas de los favoritos. Los vínculos de tipos se borran y reinsertan por Pokémon. El sync es idempotente: repetirlo deja el mismo resultado.
+- **Interrupciones:** cada página se guarda junto con su progreso (`next_offset`) en un solo batch, que es una transacción: o están los dos en disco o ninguno. Si el sync se corta, el siguiente continúa desde `next_offset`. Si la app muere mientras sincroniza, el `syncing` que quedó en disco se marca como `failed` al arrancar.
+- **Concurrencia:** single-flight. Si ya hay un sync en curso, una segunda llamada recibe el mismo `Future` y no lanza otro.
+- **Datos del usuario:** el sync no escribe en `favorites`. Lo comprueba una prueba.
+
+```mermaid
+flowchart TD
+    A[sync] --> B{¿Hay un sync en curso?}
+    B -- sí --> C[Devolver el mismo Future]
+    B -- no --> D{¿Último sync completo hace menos de 24 h?}
+    D -- sí --> E[No pedir nada]
+    D -- no --> F[status = syncing]
+    F --> G[Pedir página en next_offset]
+    G --> H{¿Respuesta válida?}
+    H -- no --> I[status = failed, next_offset intacto]
+    H -- sí --> J[Transacción: tipos, Pokémon, vínculos y next_offset]
+    J --> K{¿Quedan páginas?}
+    K -- sí --> G
+    K -- no --> L[status = completed, next_offset = 0]
+```
+
+Estados en `sync_metadata`:
+
+| Estado | Significado |
+| --- | --- |
+| sin fila | Nunca se ha sincronizado |
+| `syncing` | Hay un sync en curso |
+| `completed` | El último sync recorrió todas las páginas |
+| `failed` | El último sync se cortó; `next_offset` dice dónde seguir |
+
+Las propiedades están cubiertas en `test/features/catalog/data/catalog_sync_service_test.dart`: sync completo, sin duplicados tras tres syncs, reanudación tras un fallo, llamadas simultáneas, favoritos intactos, vigencia y limpieza del `syncing` huérfano.
+
+La decisión de usar la base local como única fuente de verdad está en [ADR-001](docs/adr/001-base-local-fuente-de-verdad.md).
 
 ## Comandos
 
