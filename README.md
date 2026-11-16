@@ -2,6 +2,20 @@
 
 Pokédex offline-first en Flutter. Los datos vienen de PokeAPI (GraphQL), se guardan en una base local SQLite con Drift y la interfaz lee siempre de la base local.
 
+## Descripción
+
+La app muestra el catálogo de Pokémon en una lista: imagen, número (`#025`), nombre y tipos de cada uno.
+
+- **Con conexión.** Abre al instante y descarga el catálogo en segundo plano. La lista aparece con los primeros 200 y sigue creciendo mientras se navega. Deslizar hacia abajo fuerza una actualización.
+- **Sin conexión, con datos.** Muestra el catálogo guardado. Las imágenes ya vistas salen de la caché en disco; las que nunca se descargaron muestran un icono de respaldo.
+- **Sin conexión, sin datos.** Explica que aún no hay Pokémon descargados y ofrece «Reintentar».
+
+| Catálogo | Sin conexión y sin datos |
+| --- | --- |
+| <img src="docs/capturas/catalogo.png" width="260"> | <img src="docs/capturas/sin-conexion.png" width="260"> |
+
+La pantalla no toma decisiones: recibe un `CatalogViewState` ya calculado y lo traduce a widgets con un `switch` exhaustivo. La lista usa `ListView.builder`, que construye solo las filas visibles. Cada fila tiene una sola etiqueta de accesibilidad ("Número 25, Pikachu, tipo Electric") y los chips de tipo llevan siempre el nombre, no solo el color.
+
 ## Arquitectura
 
 El proyecto está organizado por funcionalidades. Cada funcionalidad tiene tres capas y la regla es una sola: **el dominio no depende de nadie; todos dependen del dominio**.
@@ -157,6 +171,10 @@ PK compuesta `(pokemon_id, type_id)`: un Pokémon no puede tener el mismo tipo d
 
 Las tablas de detalle (habilidades, movimientos, evoluciones) y de trivia se añadirán con una migración a `schemaVersion` 2.
 
+### Imágenes
+
+Las imágenes no se guardan en la base: `sprite_url` guarda la URL del artwork oficial y `cached_network_image` cachea el archivo en disco. Se decodifican al tamaño del contenedor (`memCacheWidth`), no a los 475 px originales, para gastar unas ocho veces menos memoria por imagen. Si falta la URL o la descarga falla, se muestra un icono de respaldo. Todas pasan por el widget `PokemonImage`.
+
 ### Pruebas del esquema
 
 `test/core/database/app_database_test.dart` corre contra una base en memoria y comprueba:
@@ -258,7 +276,7 @@ El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si e
 - **Dirección:** unidireccional, de PokeAPI a la base local.
 - **Carga inicial:** el listado completo del catálogo en segundo plano, por páginas de 200. Los datos del detalle se pedirán bajo demanda.
 - **Vigencia:** 24 horas desde el último sync completo. El catálogo de PokeAPI casi no cambia y el límite es de 100 peticiones por hora, así que volver a descargarlo en cada arranque gasta cuota sin traer datos nuevos. Un sync fallido o incompleto no cuenta como vigente.
-- **Disparadores:** al arrancar y con «Reintentar», que fuerza el sync ignorando la vigencia.
+- **Disparadores:** al arrancar, y de forma manual con «Reintentar» o deslizando la lista hacia abajo. Los manuales fuerzan el sync ignorando la vigencia.
 - **Identificación y duplicados:** la PK es el id de PokeAPI y las escrituras son upsert (`ON CONFLICT DO UPDATE`), nunca `INSERT OR REPLACE`, que borra la fila y dispararía las claves foráneas de los favoritos. Los vínculos de tipos se borran y reinsertan por Pokémon. El sync es idempotente: repetirlo deja el mismo resultado.
 - **Interrupciones:** cada página se guarda junto con su progreso (`next_offset`) en un solo batch, que es una transacción: o están los dos en disco o ninguno. Si el sync se corta, el siguiente continúa desde `next_offset`. Si la app muere mientras sincroniza, el `syncing` que quedó en disco se marca como `failed` al arrancar.
 - **Concurrencia:** single-flight. Si ya hay un sync en curso, una segunda llamada recibe el mismo `Future` y no lanza otro.
@@ -292,6 +310,13 @@ Estados en `sync_metadata`:
 Las propiedades están cubiertas en `test/features/catalog/data/catalog_sync_service_test.dart`: sync completo, sin duplicados tras tres syncs, reanudación tras un fallo, llamadas simultáneas, favoritos intactos, vigencia y limpieza del `syncing` huérfano.
 
 La decisión de usar la base local como única fuente de verdad está en [ADR-001](docs/adr/001-base-local-fuente-de-verdad.md).
+
+## Limitaciones conocidas
+
+- **Nombres especiales.** El nombre se formatea capitalizando las palabras separadas por guiones, así que `nidoran-f` sale como "Nidoran F" y `mr-mime` como "Mr Mime", sin el símbolo ni el punto.
+- **Tipos en inglés.** Se muestran con el nombre que da la API ("Electric"). La traducción llegará con la internacionalización.
+- **Caché de imágenes.** La gestiona `cached_network_image` con su propio límite y su propia limpieza; la app todavía no controla qué se guarda ni cuánto.
+- **Timeout.** Deja de esperar la respuesta pero no cancela la petición HTTP.
 
 ## Comandos
 

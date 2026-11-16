@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/catalog/presentation/providers/catalog_providers.dart';
+import '../features/catalog/presentation/screens/catalog_screen.dart';
 
 class PokedexApp extends ConsumerStatefulWidget {
   const PokedexApp({super.key});
@@ -28,23 +29,12 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(title: 'Pokédex', home: _ProvisionalHome());
-  }
-}
-
-class _ProvisionalHome extends ConsumerWidget {
-  const _ProvisionalHome();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(catalogViewStateProvider);
-    final text = switch (state) {
-      CatalogLoading() => 'Cargando…',
-      CatalogEmpty() => 'Vacío',
-      CatalogError(:final failure) => 'Error: ${failure.runtimeType}',
-      CatalogData(:final items, :final isSyncing) =>
-        '${items.length} Pokémon${isSyncing ? ' (sincronizando)' : ''}',
-    };
-    return Scaffold(body: Center(child: Text(text)));
+    const seed = Color(0xFFE3350D);
+    return MaterialApp(
+      title: 'Pokédex',
+      theme: ThemeData(colorSchemeSeed: seed),
+      darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark),
+      home: const CatalogScreen(),
+    );
   }
 }
