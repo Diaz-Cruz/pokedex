@@ -21,6 +21,46 @@ La pantalla necesita datos que salen de Drift, pero no puede importar Drift. Se 
 
 Así la dependencia de `data` apunta hacia `domain`. Cambiar Drift por otra base solo toca `data` y un provider, y en los tests el repositorio se sustituye sobrescribiendo el provider.
 
+### Recorrido de un dato
+
+Un mismo Pokémon tiene tres formas, una por capa: `PokemonDto` (como llega de la API), `PokemonRow` / `CatalogEntryRow` (como está guardado en SQLite) y `Pokemon` (lo que la app entiende). Si PokeAPI renombra un campo cambia solo el DTO; si cambian las tablas, solo la fila y su mapeador. La entidad y la interfaz no se enteran.
+
+```mermaid
+flowchart LR
+    subgraph Escritura
+        A[PokeAPI] -->|fromJson| B[PokemonDto]
+        B -->|toCompanion| C[Companion]
+        C -->|savePage| D[(SQLite)]
+    end
+    subgraph Lectura
+        D -->|watch del join| E[CatalogEntryRow]
+        E -->|toEntity| F[Pokemon]
+        F -->|StreamProvider| G[CatalogViewState]
+        G -->|ref.watch| H[Pantalla]
+    end
+```
+
+Ninguna flecha va de PokeAPI a la pantalla sin pasar por SQLite.
+
+### Raíz de composición
+
+La presentación necesita un `PokemonRepository` pero no puede importar `PokemonRepositoryImpl`, que vive en `data`. Por eso declara `pokemonRepositoryProvider` sin implementación (lanza un error si nadie lo configura) y `main.dart` lo sobrescribe con la implementación real. `main.dart` es el único archivo que importa `data` y `presentation` a la vez. En las pruebas el mismo provider se sobrescribe con un repositorio falso.
+
+### Modelo de errores
+
+Hay dos niveles. `RemoteException` (en `core/network`) habla de HTTP y GraphQL y no sale de la capa `data`. `Failure` (en `core/error`) es lo que entienden el dominio y la interfaz. El repositorio traduce de uno a otro con un `switch` exhaustivo sobre una clase sellada: si se añade un tipo nuevo de excepción y no se trata, el proyecto no compila.
+
+| `RemoteException` | `Failure` |
+| --- | --- |
+| `NoNetworkException` | `NetworkFailure` |
+| `RemoteTimeoutException` | `TimeoutFailure` |
+| `RateLimitedException` | `RateLimitFailure` |
+| `ServerErrorException` | `ServerFailure` |
+| `GraphQLQueryException`, `InvalidDataException` | `InvalidDataFailure` |
+| cualquier otro error | `UnexpectedFailure` |
+
+Los fallos no llevan texto: el mensaje que ve el usuario lo decide la presentación.
+
 ## Estructura del proyecto
 
 ```
@@ -41,6 +81,7 @@ lib/
         datasources/           fuente remota (GraphQL) y local (Drift)
         mappers/               DTO → tabla → entidad
         catalog_sync_service   coordinador de la sincronización
+        pokemon_repository_impl  implementación del contrato
       presentation/
         providers/             estado Riverpod
         screens/               pantallas
@@ -123,6 +164,30 @@ Las tablas de detalle (habilidades, movimientos, evoluciones) y de trivia se añ
 - Insertar el mismo id dos veces deja una sola fila (sin duplicados).
 - Un favorito de un Pokémon inexistente es rechazado (integridad referencial).
 - `watch()` vuelve a emitir cuando la tabla cambia (reactividad).
+
+## Estrategia Offline-First
+
+La interfaz lee solo de la base local; la red solo escribe en ella.
+
+El contrato `PokemonRepository` lo garantiza por su forma:
+
+- `watchCatalog()` y `watchSyncInfo()` devuelven `Stream` y salen de Drift. Cuando el sync guarda una página, el stream emite y la pantalla se actualiza sola.
+- `refresh()` es el único método que toca la red y devuelve `Future<void>`. No hay camino por el que un dato remoto llegue a un widget sin pasar por SQLite.
+
+Además, `presentation` no importa `data`, Drift ni GraphQL.
+
+Al arrancar, `runApp` no espera nada. Después del primer frame se limpia un posible sync interrumpido y se lanza el sync sin bloquear la interfaz.
+
+La pantalla del catálogo tiene cuatro estados, modelados como clase sellada (`CatalogViewState`):
+
+| Estado | Cuándo |
+| --- | --- |
+| `CatalogLoading` | Aún no hay lectura local, o base vacía con sync sin iniciar o en curso |
+| `CatalogData` | Hay Pokémon en la base, con indicador de si se está sincronizando |
+| `CatalogEmpty` | Base vacía y sync completado |
+| `CatalogError` | Base vacía y sync fallido |
+
+Regla: con datos locales nunca se muestra la pantalla de error. Si hay Pokémon guardados y falla la red, se siguen mostrando; el fallo no los invalida.
 
 ## Uso de GraphQL y estrategia de paginación
 

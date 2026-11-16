@@ -7,6 +7,8 @@ import '../../../../core/sync/sync_status.dart';
 import '../dto/catalog_page_dto.dart';
 import '../mappers/pokemon_dto_mapper.dart';
 
+typedef CatalogEntryRow = ({PokemonRow pokemon, List<String> types});
+
 class CatalogLocalDataSource {
   CatalogLocalDataSource(this._db);
 
@@ -16,6 +18,43 @@ class CatalogLocalDataSource {
   Future<SyncMetadataRow?> getMeta() => (_db.select(
     _db.syncMetadataTable,
   )..where((m) => m.resourceKey.equals(catalogKey))).getSingleOrNull();
+
+  Stream<List<CatalogEntryRow>> watchCatalog() {
+    final query =
+        _db.select(_db.pokemonTable).join([
+          leftOuterJoin(
+            _db.pokemonTypeTable,
+            _db.pokemonTypeTable.pokemonId.equalsExp(_db.pokemonTable.id),
+          ),
+          leftOuterJoin(
+            _db.typeTable,
+            _db.typeTable.id.equalsExp(_db.pokemonTypeTable.typeId),
+          ),
+        ])..orderBy([
+          OrderingTerm.asc(_db.pokemonTable.id),
+          OrderingTerm.asc(_db.pokemonTypeTable.slot),
+        ]);
+
+    return query.watch().map(_groupByPokemon);
+  }
+
+  List<CatalogEntryRow> _groupByPokemon(List<TypedResult> rows) {
+    final byId = <int, CatalogEntryRow>{};
+    for (final row in rows) {
+      final pokemon = row.readTable(_db.pokemonTable);
+      final type = row.readTableOrNull(_db.typeTable);
+      final entry = byId.putIfAbsent(
+        pokemon.id,
+        () => (pokemon: pokemon, types: <String>[]),
+      );
+      if (type != null) entry.types.add(type.name);
+    }
+    return byId.values.toList();
+  }
+
+  Stream<SyncMetadataRow?> watchMeta() => (_db.select(
+    _db.syncMetadataTable,
+  )..where((m) => m.resourceKey.equals(catalogKey))).watchSingleOrNull();
 
   Future<void> savePage(
     CatalogPageDto page, {
