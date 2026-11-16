@@ -1,0 +1,31 @@
+{
+  "pokemon": [
+    {
+      "id": 1,
+      "name": "bulbasaur",
+      "pokemonspecy": { "generation_id": 1 },
+      "pokemontypes": [
+        { "slot": 1, "type": { "id": 12, "name": "grass" } },
+        { "slot": 2, "type": { "id": 4, "name": "poison" } }
+      ],
+      "pokemonstats": [
+        { "base_stat": 45 }, { "base_stat": 49 }, { "base_stat": 49 },
+        { "base_stat": 65 }, { "base_stat": 65 }, { "base_stat": 45 }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "charizard",
+      "pokemonspecy": { "generation_id": 1 },
+      "pokemontypes": [
+        { "slot": 1, "type": { "id": 10, "name": "fire" } },
+        { "slot": 2, "type": { "id": 3, "name": "flying" } }
+      ],
+      "pokemonstats": [
+        { "base_stat": 78 }, { "base_stat": 84 }, { "base_stat": 78 },
+        { "base_stat": 109 }, { "base_stat": 85 }, { "base_stat": 100 }
+      ]
+    }
+  ],
+  "pokemon_aggregate": { "aggregate": { "count": 1025 } }
+}

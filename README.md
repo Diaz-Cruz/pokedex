@@ -123,10 +123,77 @@ Las tablas de detalle (habilidades, movimientos, evoluciones) y de trivia se añ
 - Un favorito de un Pokémon inexistente es rechazado (integridad referencial).
 - `watch()` vuelve a emitir cuando la tabla cambia (reactividad).
 
+## Uso de GraphQL y estrategia de paginación
+
+Endpoint: `https://graphql.pokeapi.co/v1beta2`, solo acepta `POST`. El servidor permite 100 peticiones por hora por IP.
+
+Con REST el catálogo completo costaría unas 2 000 peticiones: una para la lista y dos por cada Pokémon (tipos y estadísticas, generación). Es el problema N+1. Con GraphQL una sola petición trae 200 Pokémon con sus tipos, generación y estadísticas anidados, y solo los campos que la app usa. El catálogo entero son 6 peticiones.
+
+### Query
+
+```graphql
+query CatalogPage($limit: Int!, $offset: Int!) {
+  pokemon(
+    limit: $limit
+    offset: $offset
+    order_by: {id: asc}
+    where: {is_default: {_eq: true}}
+  ) {
+    id
+    name
+    pokemonspecy { generation_id }
+    pokemontypes(order_by: {slot: asc}) { slot type { id name } }
+    pokemonstats { base_stat }
+  }
+  pokemon_aggregate(where: {is_default: {_eq: true}}) {
+    aggregate { count }
+  }
+}
+```
+
+- `order_by: {id: asc}`: sin orden explícito, `offset` podría saltarse o repetir Pokémon entre páginas.
+- `is_default`: la tabla incluye formas alternativas con ids desde 10001. El catálogo lista solo la forma por defecto de cada especie, cuyo id es el número de Pokédex nacional.
+- `pokemon_aggregate`: total remoto, para saber cuándo terminar.
+- No se pide la imagen: la URL del artwork oficial se construye con el id y se descarga de GitHub, sin gastar el límite de GraphQL.
+
+### Paginación
+
+Offset/limit ordenando por id, con páginas de 200. Es lo que ofrece Hasura. Con páginas de 20 un sync completo gastaría 52 peticiones de las 100 de la hora; con 200 gasta 6.
+
+Alternativa descartada: paginación por clave (`where: {id: {_gt: $ultimoId}}`). Es más robusta si se insertan filas en medio, pero con un catálogo casi estático de unas 1 025 filas esa ventaja no se nota, y el offset encaja con `next_offset` de `sync_metadata`.
+
+### DTOs
+
+La respuesta se convierte en `CatalogPageDto`, que vive en la capa `data` y no llega a la presentación. Valida la forma (tipos de cada campo) y el contenido (id positivo, nombre no vacío, uno o dos tipos). Si un Pokémon de la página es inválido, toda la página se rechaza: no se guarda nada parcial.
+
+### Timeout
+
+20 segundos por petición. El servidor es una máquina mínima, la página trae 200 Pokémon con relaciones y el teléfono puede estar en datos móviles: es tiempo suficiente para no cortar respuestas lentas pero válidas, sin dejar al usuario esperando indefinidamente. El timeout deja de esperar la respuesta, no cancela la petición HTTP.
+
+### Errores
+
+| Situación | Excepción | Reacción |
+| --- | --- | --- |
+| No hay red o el host no responde | `NoNetworkException` | Esperar a que vuelva la conectividad |
+| La respuesta no llegó a tiempo | `RemoteTimeoutException` | Reintentar con backoff |
+| HTTP 429 | `RateLimitedException` | Esperar lo que diga `Retry-After` |
+| HTTP 5xx u otro error de transporte | `ServerErrorException` | Servicio no disponible; reintentar con backoff |
+| HTTP 200 con `errors` en el cuerpo | `GraphQLQueryException` | No reintentar: la consulta fallará igual |
+| Datos con forma o contenido inválido | `InvalidDataException` | No guardar nada ni reintentar en bucle |
+
+Una respuesta con `data` y `errors` a la vez se trata como error: no dice qué parte faltó, así que no es confiable para guardar.
+
+### Caché del cliente
+
+El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si el cliente GraphQL también cacheara habría dos copias de los datos y dos fuentes de verdad.
+
 ## Comandos
 
 ```
 dart run build_runner build --delete-conflicting-outputs
 flutter test
+flutter test -t network --run-skipped
 flutter analyze
 ```
+
+La prueba etiquetada `network` gasta una petición real de PokeAPI y se omite por defecto.
