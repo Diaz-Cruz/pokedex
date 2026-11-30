@@ -13,6 +13,13 @@ part 'app_database.g.dart';
     PokemonTypeTable,
     FavoriteTable,
     SyncMetadataTable,
+    PokemonStatTable,
+    AbilityTable,
+    PokemonAbilityTable,
+    MoveTable,
+    PokemonMoveTable,
+    EvolutionNodeTable,
+    TypeEfficacyTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -20,11 +27,38 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pokedex'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(pokemonTable, pokemonTable.speciesId);
+        await m.addColumn(pokemonTable, pokemonTable.isDefault);
+        await m.addColumn(pokemonTable, pokemonTable.heightDm);
+        await m.addColumn(pokemonTable, pokemonTable.weightHg);
+        await m.addColumn(pokemonTable, pokemonTable.shinyUrl);
+        await m.addColumn(pokemonTable, pokemonTable.evolutionChainId);
+        await m.addColumn(pokemonTable, pokemonTable.eggGroupsJson);
+        await m.addColumn(pokemonTable, pokemonTable.gamesJson);
+
+        await m.createTable(pokemonStatTable);
+        await m.createTable(abilityTable);
+        await m.createTable(pokemonAbilityTable);
+        await m.createTable(moveTable);
+        await m.createTable(pokemonMoveTable);
+        await m.createTable(evolutionNodeTable);
+        await m.createTable(typeEfficacyTable);
+
+        await m.createIndex(idxPokemonSpecies);
+        await m.createIndex(idxPokemonMovesLookup);
+        await m.createIndex(idxEvolutionChain);
+
+        // En la v1 todas las filas son formas por defecto: id == especie.
+        await customStatement('UPDATE pokemon SET species_id = id');
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

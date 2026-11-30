@@ -1,5 +1,4 @@
-import '../../../core/error/failure.dart';
-import '../../../core/network/remote_exception.dart';
+import '../../../core/error/failure_mapper.dart';
 import '../../../core/sync/sync_status.dart';
 import '../domain/catalog_sync_info.dart';
 import '../domain/pokemon.dart';
@@ -32,17 +31,8 @@ class PokemonRepositoryImpl implements PokemonRepository {
   Future<void> refresh({bool force = false}) async {
     try {
       await _sync.sync(force: force);
-    } on RemoteException catch (e) {
-      throw switch (e) {
-        NoNetworkException() => const NetworkFailure(),
-        RemoteTimeoutException() => const TimeoutFailure(),
-        RateLimitedException(:final retryAfter) => RateLimitFailure(retryAfter),
-        ServerErrorException() => const ServerFailure(),
-        GraphQLQueryException() ||
-        InvalidDataException() => const InvalidDataFailure(),
-      };
     } catch (e) {
-      throw UnexpectedFailure(e.toString());
+      throw toFailure(e);
     }
   }
 

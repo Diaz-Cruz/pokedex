@@ -71,6 +71,98 @@ class $PokemonTableTable extends PokemonTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _speciesIdMeta = const VerificationMeta(
+    'speciesId',
+  );
+  @override
+  late final GeneratedColumn<int> speciesId = GeneratedColumn<int>(
+    'species_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _heightDmMeta = const VerificationMeta(
+    'heightDm',
+  );
+  @override
+  late final GeneratedColumn<int> heightDm = GeneratedColumn<int>(
+    'height_dm',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _weightHgMeta = const VerificationMeta(
+    'weightHg',
+  );
+  @override
+  late final GeneratedColumn<int> weightHg = GeneratedColumn<int>(
+    'weight_hg',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shinyUrlMeta = const VerificationMeta(
+    'shinyUrl',
+  );
+  @override
+  late final GeneratedColumn<String> shinyUrl = GeneratedColumn<String>(
+    'shiny_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _evolutionChainIdMeta = const VerificationMeta(
+    'evolutionChainId',
+  );
+  @override
+  late final GeneratedColumn<int> evolutionChainId = GeneratedColumn<int>(
+    'evolution_chain_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _eggGroupsJsonMeta = const VerificationMeta(
+    'eggGroupsJson',
+  );
+  @override
+  late final GeneratedColumn<String> eggGroupsJson = GeneratedColumn<String>(
+    'egg_groups_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gamesJsonMeta = const VerificationMeta(
+    'gamesJson',
+  );
+  @override
+  late final GeneratedColumn<String> gamesJson = GeneratedColumn<String>(
+    'games_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -79,6 +171,14 @@ class $PokemonTableTable extends PokemonTable
     baseStatTotal,
     spriteUrl,
     updatedAt,
+    speciesId,
+    isDefault,
+    heightDm,
+    weightHg,
+    shinyUrl,
+    evolutionChainId,
+    eggGroupsJson,
+    gamesJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -135,6 +235,60 @@ class $PokemonTableTable extends PokemonTable
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('species_id')) {
+      context.handle(
+        _speciesIdMeta,
+        speciesId.isAcceptableOrUnknown(data['species_id']!, _speciesIdMeta),
+      );
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    }
+    if (data.containsKey('height_dm')) {
+      context.handle(
+        _heightDmMeta,
+        heightDm.isAcceptableOrUnknown(data['height_dm']!, _heightDmMeta),
+      );
+    }
+    if (data.containsKey('weight_hg')) {
+      context.handle(
+        _weightHgMeta,
+        weightHg.isAcceptableOrUnknown(data['weight_hg']!, _weightHgMeta),
+      );
+    }
+    if (data.containsKey('shiny_url')) {
+      context.handle(
+        _shinyUrlMeta,
+        shinyUrl.isAcceptableOrUnknown(data['shiny_url']!, _shinyUrlMeta),
+      );
+    }
+    if (data.containsKey('evolution_chain_id')) {
+      context.handle(
+        _evolutionChainIdMeta,
+        evolutionChainId.isAcceptableOrUnknown(
+          data['evolution_chain_id']!,
+          _evolutionChainIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('egg_groups_json')) {
+      context.handle(
+        _eggGroupsJsonMeta,
+        eggGroupsJson.isAcceptableOrUnknown(
+          data['egg_groups_json']!,
+          _eggGroupsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('games_json')) {
+      context.handle(
+        _gamesJsonMeta,
+        gamesJson.isAcceptableOrUnknown(data['games_json']!, _gamesJsonMeta),
+      );
+    }
     return context;
   }
 
@@ -168,6 +322,38 @@ class $PokemonTableTable extends PokemonTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      speciesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}species_id'],
+      ),
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_default'],
+      )!,
+      heightDm: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height_dm'],
+      ),
+      weightHg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weight_hg'],
+      ),
+      shinyUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shiny_url'],
+      ),
+      evolutionChainId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}evolution_chain_id'],
+      ),
+      eggGroupsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}egg_groups_json'],
+      ),
+      gamesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}games_json'],
+      ),
     );
   }
 
@@ -184,6 +370,14 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
   final int? baseStatTotal;
   final String? spriteUrl;
   final DateTime updatedAt;
+  final int? speciesId;
+  final bool isDefault;
+  final int? heightDm;
+  final int? weightHg;
+  final String? shinyUrl;
+  final int? evolutionChainId;
+  final String? eggGroupsJson;
+  final String? gamesJson;
   const PokemonRow({
     required this.id,
     required this.name,
@@ -191,6 +385,14 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     this.baseStatTotal,
     this.spriteUrl,
     required this.updatedAt,
+    this.speciesId,
+    required this.isDefault,
+    this.heightDm,
+    this.weightHg,
+    this.shinyUrl,
+    this.evolutionChainId,
+    this.eggGroupsJson,
+    this.gamesJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -207,6 +409,28 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       map['sprite_url'] = Variable<String>(spriteUrl);
     }
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || speciesId != null) {
+      map['species_id'] = Variable<int>(speciesId);
+    }
+    map['is_default'] = Variable<bool>(isDefault);
+    if (!nullToAbsent || heightDm != null) {
+      map['height_dm'] = Variable<int>(heightDm);
+    }
+    if (!nullToAbsent || weightHg != null) {
+      map['weight_hg'] = Variable<int>(weightHg);
+    }
+    if (!nullToAbsent || shinyUrl != null) {
+      map['shiny_url'] = Variable<String>(shinyUrl);
+    }
+    if (!nullToAbsent || evolutionChainId != null) {
+      map['evolution_chain_id'] = Variable<int>(evolutionChainId);
+    }
+    if (!nullToAbsent || eggGroupsJson != null) {
+      map['egg_groups_json'] = Variable<String>(eggGroupsJson);
+    }
+    if (!nullToAbsent || gamesJson != null) {
+      map['games_json'] = Variable<String>(gamesJson);
+    }
     return map;
   }
 
@@ -224,6 +448,28 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           ? const Value.absent()
           : Value(spriteUrl),
       updatedAt: Value(updatedAt),
+      speciesId: speciesId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(speciesId),
+      isDefault: Value(isDefault),
+      heightDm: heightDm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heightDm),
+      weightHg: weightHg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(weightHg),
+      shinyUrl: shinyUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shinyUrl),
+      evolutionChainId: evolutionChainId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(evolutionChainId),
+      eggGroupsJson: eggGroupsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eggGroupsJson),
+      gamesJson: gamesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gamesJson),
     );
   }
 
@@ -239,6 +485,14 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       baseStatTotal: serializer.fromJson<int?>(json['baseStatTotal']),
       spriteUrl: serializer.fromJson<String?>(json['spriteUrl']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      speciesId: serializer.fromJson<int?>(json['speciesId']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
+      heightDm: serializer.fromJson<int?>(json['heightDm']),
+      weightHg: serializer.fromJson<int?>(json['weightHg']),
+      shinyUrl: serializer.fromJson<String?>(json['shinyUrl']),
+      evolutionChainId: serializer.fromJson<int?>(json['evolutionChainId']),
+      eggGroupsJson: serializer.fromJson<String?>(json['eggGroupsJson']),
+      gamesJson: serializer.fromJson<String?>(json['gamesJson']),
     );
   }
   @override
@@ -251,6 +505,14 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       'baseStatTotal': serializer.toJson<int?>(baseStatTotal),
       'spriteUrl': serializer.toJson<String?>(spriteUrl),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'speciesId': serializer.toJson<int?>(speciesId),
+      'isDefault': serializer.toJson<bool>(isDefault),
+      'heightDm': serializer.toJson<int?>(heightDm),
+      'weightHg': serializer.toJson<int?>(weightHg),
+      'shinyUrl': serializer.toJson<String?>(shinyUrl),
+      'evolutionChainId': serializer.toJson<int?>(evolutionChainId),
+      'eggGroupsJson': serializer.toJson<String?>(eggGroupsJson),
+      'gamesJson': serializer.toJson<String?>(gamesJson),
     };
   }
 
@@ -261,6 +523,14 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     Value<int?> baseStatTotal = const Value.absent(),
     Value<String?> spriteUrl = const Value.absent(),
     DateTime? updatedAt,
+    Value<int?> speciesId = const Value.absent(),
+    bool? isDefault,
+    Value<int?> heightDm = const Value.absent(),
+    Value<int?> weightHg = const Value.absent(),
+    Value<String?> shinyUrl = const Value.absent(),
+    Value<int?> evolutionChainId = const Value.absent(),
+    Value<String?> eggGroupsJson = const Value.absent(),
+    Value<String?> gamesJson = const Value.absent(),
   }) => PokemonRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -270,6 +540,18 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
         : this.baseStatTotal,
     spriteUrl: spriteUrl.present ? spriteUrl.value : this.spriteUrl,
     updatedAt: updatedAt ?? this.updatedAt,
+    speciesId: speciesId.present ? speciesId.value : this.speciesId,
+    isDefault: isDefault ?? this.isDefault,
+    heightDm: heightDm.present ? heightDm.value : this.heightDm,
+    weightHg: weightHg.present ? weightHg.value : this.weightHg,
+    shinyUrl: shinyUrl.present ? shinyUrl.value : this.shinyUrl,
+    evolutionChainId: evolutionChainId.present
+        ? evolutionChainId.value
+        : this.evolutionChainId,
+    eggGroupsJson: eggGroupsJson.present
+        ? eggGroupsJson.value
+        : this.eggGroupsJson,
+    gamesJson: gamesJson.present ? gamesJson.value : this.gamesJson,
   );
   PokemonRow copyWithCompanion(PokemonTableCompanion data) {
     return PokemonRow(
@@ -283,6 +565,18 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           : this.baseStatTotal,
       spriteUrl: data.spriteUrl.present ? data.spriteUrl.value : this.spriteUrl,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      speciesId: data.speciesId.present ? data.speciesId.value : this.speciesId,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      heightDm: data.heightDm.present ? data.heightDm.value : this.heightDm,
+      weightHg: data.weightHg.present ? data.weightHg.value : this.weightHg,
+      shinyUrl: data.shinyUrl.present ? data.shinyUrl.value : this.shinyUrl,
+      evolutionChainId: data.evolutionChainId.present
+          ? data.evolutionChainId.value
+          : this.evolutionChainId,
+      eggGroupsJson: data.eggGroupsJson.present
+          ? data.eggGroupsJson.value
+          : this.eggGroupsJson,
+      gamesJson: data.gamesJson.present ? data.gamesJson.value : this.gamesJson,
     );
   }
 
@@ -294,14 +588,36 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           ..write('generationId: $generationId, ')
           ..write('baseStatTotal: $baseStatTotal, ')
           ..write('spriteUrl: $spriteUrl, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('speciesId: $speciesId, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('heightDm: $heightDm, ')
+          ..write('weightHg: $weightHg, ')
+          ..write('shinyUrl: $shinyUrl, ')
+          ..write('evolutionChainId: $evolutionChainId, ')
+          ..write('eggGroupsJson: $eggGroupsJson, ')
+          ..write('gamesJson: $gamesJson')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, generationId, baseStatTotal, spriteUrl, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    generationId,
+    baseStatTotal,
+    spriteUrl,
+    updatedAt,
+    speciesId,
+    isDefault,
+    heightDm,
+    weightHg,
+    shinyUrl,
+    evolutionChainId,
+    eggGroupsJson,
+    gamesJson,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -311,7 +627,15 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           other.generationId == this.generationId &&
           other.baseStatTotal == this.baseStatTotal &&
           other.spriteUrl == this.spriteUrl &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.speciesId == this.speciesId &&
+          other.isDefault == this.isDefault &&
+          other.heightDm == this.heightDm &&
+          other.weightHg == this.weightHg &&
+          other.shinyUrl == this.shinyUrl &&
+          other.evolutionChainId == this.evolutionChainId &&
+          other.eggGroupsJson == this.eggGroupsJson &&
+          other.gamesJson == this.gamesJson);
 }
 
 class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
@@ -321,6 +645,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
   final Value<int?> baseStatTotal;
   final Value<String?> spriteUrl;
   final Value<DateTime> updatedAt;
+  final Value<int?> speciesId;
+  final Value<bool> isDefault;
+  final Value<int?> heightDm;
+  final Value<int?> weightHg;
+  final Value<String?> shinyUrl;
+  final Value<int?> evolutionChainId;
+  final Value<String?> eggGroupsJson;
+  final Value<String?> gamesJson;
   const PokemonTableCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -328,6 +660,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     this.baseStatTotal = const Value.absent(),
     this.spriteUrl = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.speciesId = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.heightDm = const Value.absent(),
+    this.weightHg = const Value.absent(),
+    this.shinyUrl = const Value.absent(),
+    this.evolutionChainId = const Value.absent(),
+    this.eggGroupsJson = const Value.absent(),
+    this.gamesJson = const Value.absent(),
   });
   PokemonTableCompanion.insert({
     this.id = const Value.absent(),
@@ -336,6 +676,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     this.baseStatTotal = const Value.absent(),
     this.spriteUrl = const Value.absent(),
     required DateTime updatedAt,
+    this.speciesId = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.heightDm = const Value.absent(),
+    this.weightHg = const Value.absent(),
+    this.shinyUrl = const Value.absent(),
+    this.evolutionChainId = const Value.absent(),
+    this.eggGroupsJson = const Value.absent(),
+    this.gamesJson = const Value.absent(),
   }) : name = Value(name),
        updatedAt = Value(updatedAt);
   static Insertable<PokemonRow> custom({
@@ -345,6 +693,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     Expression<int>? baseStatTotal,
     Expression<String>? spriteUrl,
     Expression<DateTime>? updatedAt,
+    Expression<int>? speciesId,
+    Expression<bool>? isDefault,
+    Expression<int>? heightDm,
+    Expression<int>? weightHg,
+    Expression<String>? shinyUrl,
+    Expression<int>? evolutionChainId,
+    Expression<String>? eggGroupsJson,
+    Expression<String>? gamesJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -353,6 +709,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
       if (baseStatTotal != null) 'base_stat_total': baseStatTotal,
       if (spriteUrl != null) 'sprite_url': spriteUrl,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (speciesId != null) 'species_id': speciesId,
+      if (isDefault != null) 'is_default': isDefault,
+      if (heightDm != null) 'height_dm': heightDm,
+      if (weightHg != null) 'weight_hg': weightHg,
+      if (shinyUrl != null) 'shiny_url': shinyUrl,
+      if (evolutionChainId != null) 'evolution_chain_id': evolutionChainId,
+      if (eggGroupsJson != null) 'egg_groups_json': eggGroupsJson,
+      if (gamesJson != null) 'games_json': gamesJson,
     });
   }
 
@@ -363,6 +727,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     Value<int?>? baseStatTotal,
     Value<String?>? spriteUrl,
     Value<DateTime>? updatedAt,
+    Value<int?>? speciesId,
+    Value<bool>? isDefault,
+    Value<int?>? heightDm,
+    Value<int?>? weightHg,
+    Value<String?>? shinyUrl,
+    Value<int?>? evolutionChainId,
+    Value<String?>? eggGroupsJson,
+    Value<String?>? gamesJson,
   }) {
     return PokemonTableCompanion(
       id: id ?? this.id,
@@ -371,6 +743,14 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
       baseStatTotal: baseStatTotal ?? this.baseStatTotal,
       spriteUrl: spriteUrl ?? this.spriteUrl,
       updatedAt: updatedAt ?? this.updatedAt,
+      speciesId: speciesId ?? this.speciesId,
+      isDefault: isDefault ?? this.isDefault,
+      heightDm: heightDm ?? this.heightDm,
+      weightHg: weightHg ?? this.weightHg,
+      shinyUrl: shinyUrl ?? this.shinyUrl,
+      evolutionChainId: evolutionChainId ?? this.evolutionChainId,
+      eggGroupsJson: eggGroupsJson ?? this.eggGroupsJson,
+      gamesJson: gamesJson ?? this.gamesJson,
     );
   }
 
@@ -395,6 +775,30 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (speciesId.present) {
+      map['species_id'] = Variable<int>(speciesId.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
+    if (heightDm.present) {
+      map['height_dm'] = Variable<int>(heightDm.value);
+    }
+    if (weightHg.present) {
+      map['weight_hg'] = Variable<int>(weightHg.value);
+    }
+    if (shinyUrl.present) {
+      map['shiny_url'] = Variable<String>(shinyUrl.value);
+    }
+    if (evolutionChainId.present) {
+      map['evolution_chain_id'] = Variable<int>(evolutionChainId.value);
+    }
+    if (eggGroupsJson.present) {
+      map['egg_groups_json'] = Variable<String>(eggGroupsJson.value);
+    }
+    if (gamesJson.present) {
+      map['games_json'] = Variable<String>(gamesJson.value);
+    }
     return map;
   }
 
@@ -406,7 +810,15 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
           ..write('generationId: $generationId, ')
           ..write('baseStatTotal: $baseStatTotal, ')
           ..write('spriteUrl: $spriteUrl, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('speciesId: $speciesId, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('heightDm: $heightDm, ')
+          ..write('weightHg: $weightHg, ')
+          ..write('shinyUrl: $shinyUrl, ')
+          ..write('evolutionChainId: $evolutionChainId, ')
+          ..write('eggGroupsJson: $eggGroupsJson, ')
+          ..write('gamesJson: $gamesJson')
           ..write(')'))
         .toString();
   }
@@ -1463,6 +1875,2326 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
   }
 }
 
+class $PokemonStatTableTable extends PokemonStatTable
+    with TableInfo<$PokemonStatTableTable, PokemonStatRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PokemonStatTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pokemon (id)',
+    ),
+  );
+  static const VerificationMeta _statNameMeta = const VerificationMeta(
+    'statName',
+  );
+  @override
+  late final GeneratedColumn<String> statName = GeneratedColumn<String>(
+    'stat_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseStatMeta = const VerificationMeta(
+    'baseStat',
+  );
+  @override
+  late final GeneratedColumn<int> baseStat = GeneratedColumn<int>(
+    'base_stat',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [pokemonId, statName, baseStat];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pokemon_stats';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PokemonStatRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pokemonIdMeta);
+    }
+    if (data.containsKey('stat_name')) {
+      context.handle(
+        _statNameMeta,
+        statName.isAcceptableOrUnknown(data['stat_name']!, _statNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statNameMeta);
+    }
+    if (data.containsKey('base_stat')) {
+      context.handle(
+        _baseStatMeta,
+        baseStat.isAcceptableOrUnknown(data['base_stat']!, _baseStatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseStatMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pokemonId, statName};
+  @override
+  PokemonStatRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PokemonStatRow(
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      )!,
+      statName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stat_name'],
+      )!,
+      baseStat: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_stat'],
+      )!,
+    );
+  }
+
+  @override
+  $PokemonStatTableTable createAlias(String alias) {
+    return $PokemonStatTableTable(attachedDatabase, alias);
+  }
+}
+
+class PokemonStatRow extends DataClass implements Insertable<PokemonStatRow> {
+  final int pokemonId;
+  final String statName;
+  final int baseStat;
+  const PokemonStatRow({
+    required this.pokemonId,
+    required this.statName,
+    required this.baseStat,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pokemon_id'] = Variable<int>(pokemonId);
+    map['stat_name'] = Variable<String>(statName);
+    map['base_stat'] = Variable<int>(baseStat);
+    return map;
+  }
+
+  PokemonStatTableCompanion toCompanion(bool nullToAbsent) {
+    return PokemonStatTableCompanion(
+      pokemonId: Value(pokemonId),
+      statName: Value(statName),
+      baseStat: Value(baseStat),
+    );
+  }
+
+  factory PokemonStatRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PokemonStatRow(
+      pokemonId: serializer.fromJson<int>(json['pokemonId']),
+      statName: serializer.fromJson<String>(json['statName']),
+      baseStat: serializer.fromJson<int>(json['baseStat']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pokemonId': serializer.toJson<int>(pokemonId),
+      'statName': serializer.toJson<String>(statName),
+      'baseStat': serializer.toJson<int>(baseStat),
+    };
+  }
+
+  PokemonStatRow copyWith({int? pokemonId, String? statName, int? baseStat}) =>
+      PokemonStatRow(
+        pokemonId: pokemonId ?? this.pokemonId,
+        statName: statName ?? this.statName,
+        baseStat: baseStat ?? this.baseStat,
+      );
+  PokemonStatRow copyWithCompanion(PokemonStatTableCompanion data) {
+    return PokemonStatRow(
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      statName: data.statName.present ? data.statName.value : this.statName,
+      baseStat: data.baseStat.present ? data.baseStat.value : this.baseStat,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonStatRow(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('statName: $statName, ')
+          ..write('baseStat: $baseStat')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(pokemonId, statName, baseStat);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PokemonStatRow &&
+          other.pokemonId == this.pokemonId &&
+          other.statName == this.statName &&
+          other.baseStat == this.baseStat);
+}
+
+class PokemonStatTableCompanion extends UpdateCompanion<PokemonStatRow> {
+  final Value<int> pokemonId;
+  final Value<String> statName;
+  final Value<int> baseStat;
+  final Value<int> rowid;
+  const PokemonStatTableCompanion({
+    this.pokemonId = const Value.absent(),
+    this.statName = const Value.absent(),
+    this.baseStat = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PokemonStatTableCompanion.insert({
+    required int pokemonId,
+    required String statName,
+    required int baseStat,
+    this.rowid = const Value.absent(),
+  }) : pokemonId = Value(pokemonId),
+       statName = Value(statName),
+       baseStat = Value(baseStat);
+  static Insertable<PokemonStatRow> custom({
+    Expression<int>? pokemonId,
+    Expression<String>? statName,
+    Expression<int>? baseStat,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (statName != null) 'stat_name': statName,
+      if (baseStat != null) 'base_stat': baseStat,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PokemonStatTableCompanion copyWith({
+    Value<int>? pokemonId,
+    Value<String>? statName,
+    Value<int>? baseStat,
+    Value<int>? rowid,
+  }) {
+    return PokemonStatTableCompanion(
+      pokemonId: pokemonId ?? this.pokemonId,
+      statName: statName ?? this.statName,
+      baseStat: baseStat ?? this.baseStat,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (statName.present) {
+      map['stat_name'] = Variable<String>(statName.value);
+    }
+    if (baseStat.present) {
+      map['base_stat'] = Variable<int>(baseStat.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonStatTableCompanion(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('statName: $statName, ')
+          ..write('baseStat: $baseStat, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AbilityTableTable extends AbilityTable
+    with TableInfo<$AbilityTableTable, AbilityRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AbilityTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _effectSummaryMeta = const VerificationMeta(
+    'effectSummary',
+  );
+  @override
+  late final GeneratedColumn<String> effectSummary = GeneratedColumn<String>(
+    'effect_summary',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, effectSummary];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'abilities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AbilityRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('effect_summary')) {
+      context.handle(
+        _effectSummaryMeta,
+        effectSummary.isAcceptableOrUnknown(
+          data['effect_summary']!,
+          _effectSummaryMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AbilityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AbilityRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      effectSummary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effect_summary'],
+      ),
+    );
+  }
+
+  @override
+  $AbilityTableTable createAlias(String alias) {
+    return $AbilityTableTable(attachedDatabase, alias);
+  }
+}
+
+class AbilityRow extends DataClass implements Insertable<AbilityRow> {
+  final int id;
+  final String name;
+  final String? effectSummary;
+  const AbilityRow({required this.id, required this.name, this.effectSummary});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || effectSummary != null) {
+      map['effect_summary'] = Variable<String>(effectSummary);
+    }
+    return map;
+  }
+
+  AbilityTableCompanion toCompanion(bool nullToAbsent) {
+    return AbilityTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      effectSummary: effectSummary == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effectSummary),
+    );
+  }
+
+  factory AbilityRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AbilityRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      effectSummary: serializer.fromJson<String?>(json['effectSummary']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'effectSummary': serializer.toJson<String?>(effectSummary),
+    };
+  }
+
+  AbilityRow copyWith({
+    int? id,
+    String? name,
+    Value<String?> effectSummary = const Value.absent(),
+  }) => AbilityRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    effectSummary: effectSummary.present
+        ? effectSummary.value
+        : this.effectSummary,
+  );
+  AbilityRow copyWithCompanion(AbilityTableCompanion data) {
+    return AbilityRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      effectSummary: data.effectSummary.present
+          ? data.effectSummary.value
+          : this.effectSummary,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbilityRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('effectSummary: $effectSummary')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, effectSummary);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AbilityRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.effectSummary == this.effectSummary);
+}
+
+class AbilityTableCompanion extends UpdateCompanion<AbilityRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String?> effectSummary;
+  const AbilityTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.effectSummary = const Value.absent(),
+  });
+  AbilityTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.effectSummary = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<AbilityRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? effectSummary,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (effectSummary != null) 'effect_summary': effectSummary,
+    });
+  }
+
+  AbilityTableCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String?>? effectSummary,
+  }) {
+    return AbilityTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      effectSummary: effectSummary ?? this.effectSummary,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (effectSummary.present) {
+      map['effect_summary'] = Variable<String>(effectSummary.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbilityTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('effectSummary: $effectSummary')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PokemonAbilityTableTable extends PokemonAbilityTable
+    with TableInfo<$PokemonAbilityTableTable, PokemonAbilityRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PokemonAbilityTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pokemon (id)',
+    ),
+  );
+  static const VerificationMeta _abilityIdMeta = const VerificationMeta(
+    'abilityId',
+  );
+  @override
+  late final GeneratedColumn<int> abilityId = GeneratedColumn<int>(
+    'ability_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES abilities (id)',
+    ),
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
+  @override
+  late final GeneratedColumn<bool> isHidden = GeneratedColumn<bool>(
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hidden" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [pokemonId, abilityId, slot, isHidden];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pokemon_abilities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PokemonAbilityRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pokemonIdMeta);
+    }
+    if (data.containsKey('ability_id')) {
+      context.handle(
+        _abilityIdMeta,
+        abilityId.isAcceptableOrUnknown(data['ability_id']!, _abilityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_abilityIdMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('is_hidden')) {
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isHiddenMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pokemonId, abilityId};
+  @override
+  PokemonAbilityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PokemonAbilityRow(
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      )!,
+      abilityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ability_id'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hidden'],
+      )!,
+    );
+  }
+
+  @override
+  $PokemonAbilityTableTable createAlias(String alias) {
+    return $PokemonAbilityTableTable(attachedDatabase, alias);
+  }
+}
+
+class PokemonAbilityRow extends DataClass
+    implements Insertable<PokemonAbilityRow> {
+  final int pokemonId;
+  final int abilityId;
+  final int slot;
+  final bool isHidden;
+  const PokemonAbilityRow({
+    required this.pokemonId,
+    required this.abilityId,
+    required this.slot,
+    required this.isHidden,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pokemon_id'] = Variable<int>(pokemonId);
+    map['ability_id'] = Variable<int>(abilityId);
+    map['slot'] = Variable<int>(slot);
+    map['is_hidden'] = Variable<bool>(isHidden);
+    return map;
+  }
+
+  PokemonAbilityTableCompanion toCompanion(bool nullToAbsent) {
+    return PokemonAbilityTableCompanion(
+      pokemonId: Value(pokemonId),
+      abilityId: Value(abilityId),
+      slot: Value(slot),
+      isHidden: Value(isHidden),
+    );
+  }
+
+  factory PokemonAbilityRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PokemonAbilityRow(
+      pokemonId: serializer.fromJson<int>(json['pokemonId']),
+      abilityId: serializer.fromJson<int>(json['abilityId']),
+      slot: serializer.fromJson<int>(json['slot']),
+      isHidden: serializer.fromJson<bool>(json['isHidden']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pokemonId': serializer.toJson<int>(pokemonId),
+      'abilityId': serializer.toJson<int>(abilityId),
+      'slot': serializer.toJson<int>(slot),
+      'isHidden': serializer.toJson<bool>(isHidden),
+    };
+  }
+
+  PokemonAbilityRow copyWith({
+    int? pokemonId,
+    int? abilityId,
+    int? slot,
+    bool? isHidden,
+  }) => PokemonAbilityRow(
+    pokemonId: pokemonId ?? this.pokemonId,
+    abilityId: abilityId ?? this.abilityId,
+    slot: slot ?? this.slot,
+    isHidden: isHidden ?? this.isHidden,
+  );
+  PokemonAbilityRow copyWithCompanion(PokemonAbilityTableCompanion data) {
+    return PokemonAbilityRow(
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      abilityId: data.abilityId.present ? data.abilityId.value : this.abilityId,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonAbilityRow(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('abilityId: $abilityId, ')
+          ..write('slot: $slot, ')
+          ..write('isHidden: $isHidden')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(pokemonId, abilityId, slot, isHidden);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PokemonAbilityRow &&
+          other.pokemonId == this.pokemonId &&
+          other.abilityId == this.abilityId &&
+          other.slot == this.slot &&
+          other.isHidden == this.isHidden);
+}
+
+class PokemonAbilityTableCompanion extends UpdateCompanion<PokemonAbilityRow> {
+  final Value<int> pokemonId;
+  final Value<int> abilityId;
+  final Value<int> slot;
+  final Value<bool> isHidden;
+  final Value<int> rowid;
+  const PokemonAbilityTableCompanion({
+    this.pokemonId = const Value.absent(),
+    this.abilityId = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.isHidden = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PokemonAbilityTableCompanion.insert({
+    required int pokemonId,
+    required int abilityId,
+    required int slot,
+    required bool isHidden,
+    this.rowid = const Value.absent(),
+  }) : pokemonId = Value(pokemonId),
+       abilityId = Value(abilityId),
+       slot = Value(slot),
+       isHidden = Value(isHidden);
+  static Insertable<PokemonAbilityRow> custom({
+    Expression<int>? pokemonId,
+    Expression<int>? abilityId,
+    Expression<int>? slot,
+    Expression<bool>? isHidden,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (abilityId != null) 'ability_id': abilityId,
+      if (slot != null) 'slot': slot,
+      if (isHidden != null) 'is_hidden': isHidden,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PokemonAbilityTableCompanion copyWith({
+    Value<int>? pokemonId,
+    Value<int>? abilityId,
+    Value<int>? slot,
+    Value<bool>? isHidden,
+    Value<int>? rowid,
+  }) {
+    return PokemonAbilityTableCompanion(
+      pokemonId: pokemonId ?? this.pokemonId,
+      abilityId: abilityId ?? this.abilityId,
+      slot: slot ?? this.slot,
+      isHidden: isHidden ?? this.isHidden,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (abilityId.present) {
+      map['ability_id'] = Variable<int>(abilityId.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (isHidden.present) {
+      map['is_hidden'] = Variable<bool>(isHidden.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonAbilityTableCompanion(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('abilityId: $abilityId, ')
+          ..write('slot: $slot, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MoveTableTable extends MoveTable
+    with TableInfo<$MoveTableTable, MoveRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MoveTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'moves';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MoveRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MoveRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MoveRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $MoveTableTable createAlias(String alias) {
+    return $MoveTableTable(attachedDatabase, alias);
+  }
+}
+
+class MoveRow extends DataClass implements Insertable<MoveRow> {
+  final int id;
+  final String name;
+  const MoveRow({required this.id, required this.name});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  MoveTableCompanion toCompanion(bool nullToAbsent) {
+    return MoveTableCompanion(id: Value(id), name: Value(name));
+  }
+
+  factory MoveRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MoveRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  MoveRow copyWith({int? id, String? name}) =>
+      MoveRow(id: id ?? this.id, name: name ?? this.name);
+  MoveRow copyWithCompanion(MoveTableCompanion data) {
+    return MoveRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MoveRow(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MoveRow && other.id == this.id && other.name == this.name);
+}
+
+class MoveTableCompanion extends UpdateCompanion<MoveRow> {
+  final Value<int> id;
+  final Value<String> name;
+  const MoveTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+  });
+  MoveTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+  }) : name = Value(name);
+  static Insertable<MoveRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+    });
+  }
+
+  MoveTableCompanion copyWith({Value<int>? id, Value<String>? name}) {
+    return MoveTableCompanion(id: id ?? this.id, name: name ?? this.name);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MoveTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PokemonMoveTableTable extends PokemonMoveTable
+    with TableInfo<$PokemonMoveTableTable, PokemonMoveRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PokemonMoveTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pokemon (id)',
+    ),
+  );
+  static const VerificationMeta _moveIdMeta = const VerificationMeta('moveId');
+  @override
+  late final GeneratedColumn<int> moveId = GeneratedColumn<int>(
+    'move_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES moves (id)',
+    ),
+  );
+  static const VerificationMeta _versionGroupMeta = const VerificationMeta(
+    'versionGroup',
+  );
+  @override
+  late final GeneratedColumn<String> versionGroup = GeneratedColumn<String>(
+    'version_group',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionGroupIdMeta = const VerificationMeta(
+    'versionGroupId',
+  );
+  @override
+  late final GeneratedColumn<int> versionGroupId = GeneratedColumn<int>(
+    'version_group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _learnMethodMeta = const VerificationMeta(
+    'learnMethod',
+  );
+  @override
+  late final GeneratedColumn<String> learnMethod = GeneratedColumn<String>(
+    'learn_method',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _levelMeta = const VerificationMeta('level');
+  @override
+  late final GeneratedColumn<int> level = GeneratedColumn<int>(
+    'level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    pokemonId,
+    moveId,
+    versionGroup,
+    versionGroupId,
+    learnMethod,
+    level,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pokemon_moves';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PokemonMoveRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pokemonIdMeta);
+    }
+    if (data.containsKey('move_id')) {
+      context.handle(
+        _moveIdMeta,
+        moveId.isAcceptableOrUnknown(data['move_id']!, _moveIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_moveIdMeta);
+    }
+    if (data.containsKey('version_group')) {
+      context.handle(
+        _versionGroupMeta,
+        versionGroup.isAcceptableOrUnknown(
+          data['version_group']!,
+          _versionGroupMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_versionGroupMeta);
+    }
+    if (data.containsKey('version_group_id')) {
+      context.handle(
+        _versionGroupIdMeta,
+        versionGroupId.isAcceptableOrUnknown(
+          data['version_group_id']!,
+          _versionGroupIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_versionGroupIdMeta);
+    }
+    if (data.containsKey('learn_method')) {
+      context.handle(
+        _learnMethodMeta,
+        learnMethod.isAcceptableOrUnknown(
+          data['learn_method']!,
+          _learnMethodMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_learnMethodMeta);
+    }
+    if (data.containsKey('level')) {
+      context.handle(
+        _levelMeta,
+        level.isAcceptableOrUnknown(data['level']!, _levelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_levelMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {
+    pokemonId,
+    moveId,
+    versionGroup,
+    learnMethod,
+    level,
+  };
+  @override
+  PokemonMoveRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PokemonMoveRow(
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      )!,
+      moveId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}move_id'],
+      )!,
+      versionGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version_group'],
+      )!,
+      versionGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version_group_id'],
+      )!,
+      learnMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}learn_method'],
+      )!,
+      level: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}level'],
+      )!,
+    );
+  }
+
+  @override
+  $PokemonMoveTableTable createAlias(String alias) {
+    return $PokemonMoveTableTable(attachedDatabase, alias);
+  }
+}
+
+class PokemonMoveRow extends DataClass implements Insertable<PokemonMoveRow> {
+  final int pokemonId;
+  final int moveId;
+  final String versionGroup;
+  final int versionGroupId;
+  final String learnMethod;
+  final int level;
+  const PokemonMoveRow({
+    required this.pokemonId,
+    required this.moveId,
+    required this.versionGroup,
+    required this.versionGroupId,
+    required this.learnMethod,
+    required this.level,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pokemon_id'] = Variable<int>(pokemonId);
+    map['move_id'] = Variable<int>(moveId);
+    map['version_group'] = Variable<String>(versionGroup);
+    map['version_group_id'] = Variable<int>(versionGroupId);
+    map['learn_method'] = Variable<String>(learnMethod);
+    map['level'] = Variable<int>(level);
+    return map;
+  }
+
+  PokemonMoveTableCompanion toCompanion(bool nullToAbsent) {
+    return PokemonMoveTableCompanion(
+      pokemonId: Value(pokemonId),
+      moveId: Value(moveId),
+      versionGroup: Value(versionGroup),
+      versionGroupId: Value(versionGroupId),
+      learnMethod: Value(learnMethod),
+      level: Value(level),
+    );
+  }
+
+  factory PokemonMoveRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PokemonMoveRow(
+      pokemonId: serializer.fromJson<int>(json['pokemonId']),
+      moveId: serializer.fromJson<int>(json['moveId']),
+      versionGroup: serializer.fromJson<String>(json['versionGroup']),
+      versionGroupId: serializer.fromJson<int>(json['versionGroupId']),
+      learnMethod: serializer.fromJson<String>(json['learnMethod']),
+      level: serializer.fromJson<int>(json['level']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pokemonId': serializer.toJson<int>(pokemonId),
+      'moveId': serializer.toJson<int>(moveId),
+      'versionGroup': serializer.toJson<String>(versionGroup),
+      'versionGroupId': serializer.toJson<int>(versionGroupId),
+      'learnMethod': serializer.toJson<String>(learnMethod),
+      'level': serializer.toJson<int>(level),
+    };
+  }
+
+  PokemonMoveRow copyWith({
+    int? pokemonId,
+    int? moveId,
+    String? versionGroup,
+    int? versionGroupId,
+    String? learnMethod,
+    int? level,
+  }) => PokemonMoveRow(
+    pokemonId: pokemonId ?? this.pokemonId,
+    moveId: moveId ?? this.moveId,
+    versionGroup: versionGroup ?? this.versionGroup,
+    versionGroupId: versionGroupId ?? this.versionGroupId,
+    learnMethod: learnMethod ?? this.learnMethod,
+    level: level ?? this.level,
+  );
+  PokemonMoveRow copyWithCompanion(PokemonMoveTableCompanion data) {
+    return PokemonMoveRow(
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      moveId: data.moveId.present ? data.moveId.value : this.moveId,
+      versionGroup: data.versionGroup.present
+          ? data.versionGroup.value
+          : this.versionGroup,
+      versionGroupId: data.versionGroupId.present
+          ? data.versionGroupId.value
+          : this.versionGroupId,
+      learnMethod: data.learnMethod.present
+          ? data.learnMethod.value
+          : this.learnMethod,
+      level: data.level.present ? data.level.value : this.level,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonMoveRow(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('moveId: $moveId, ')
+          ..write('versionGroup: $versionGroup, ')
+          ..write('versionGroupId: $versionGroupId, ')
+          ..write('learnMethod: $learnMethod, ')
+          ..write('level: $level')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    pokemonId,
+    moveId,
+    versionGroup,
+    versionGroupId,
+    learnMethod,
+    level,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PokemonMoveRow &&
+          other.pokemonId == this.pokemonId &&
+          other.moveId == this.moveId &&
+          other.versionGroup == this.versionGroup &&
+          other.versionGroupId == this.versionGroupId &&
+          other.learnMethod == this.learnMethod &&
+          other.level == this.level);
+}
+
+class PokemonMoveTableCompanion extends UpdateCompanion<PokemonMoveRow> {
+  final Value<int> pokemonId;
+  final Value<int> moveId;
+  final Value<String> versionGroup;
+  final Value<int> versionGroupId;
+  final Value<String> learnMethod;
+  final Value<int> level;
+  final Value<int> rowid;
+  const PokemonMoveTableCompanion({
+    this.pokemonId = const Value.absent(),
+    this.moveId = const Value.absent(),
+    this.versionGroup = const Value.absent(),
+    this.versionGroupId = const Value.absent(),
+    this.learnMethod = const Value.absent(),
+    this.level = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PokemonMoveTableCompanion.insert({
+    required int pokemonId,
+    required int moveId,
+    required String versionGroup,
+    required int versionGroupId,
+    required String learnMethod,
+    required int level,
+    this.rowid = const Value.absent(),
+  }) : pokemonId = Value(pokemonId),
+       moveId = Value(moveId),
+       versionGroup = Value(versionGroup),
+       versionGroupId = Value(versionGroupId),
+       learnMethod = Value(learnMethod),
+       level = Value(level);
+  static Insertable<PokemonMoveRow> custom({
+    Expression<int>? pokemonId,
+    Expression<int>? moveId,
+    Expression<String>? versionGroup,
+    Expression<int>? versionGroupId,
+    Expression<String>? learnMethod,
+    Expression<int>? level,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (moveId != null) 'move_id': moveId,
+      if (versionGroup != null) 'version_group': versionGroup,
+      if (versionGroupId != null) 'version_group_id': versionGroupId,
+      if (learnMethod != null) 'learn_method': learnMethod,
+      if (level != null) 'level': level,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PokemonMoveTableCompanion copyWith({
+    Value<int>? pokemonId,
+    Value<int>? moveId,
+    Value<String>? versionGroup,
+    Value<int>? versionGroupId,
+    Value<String>? learnMethod,
+    Value<int>? level,
+    Value<int>? rowid,
+  }) {
+    return PokemonMoveTableCompanion(
+      pokemonId: pokemonId ?? this.pokemonId,
+      moveId: moveId ?? this.moveId,
+      versionGroup: versionGroup ?? this.versionGroup,
+      versionGroupId: versionGroupId ?? this.versionGroupId,
+      learnMethod: learnMethod ?? this.learnMethod,
+      level: level ?? this.level,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (moveId.present) {
+      map['move_id'] = Variable<int>(moveId.value);
+    }
+    if (versionGroup.present) {
+      map['version_group'] = Variable<String>(versionGroup.value);
+    }
+    if (versionGroupId.present) {
+      map['version_group_id'] = Variable<int>(versionGroupId.value);
+    }
+    if (learnMethod.present) {
+      map['learn_method'] = Variable<String>(learnMethod.value);
+    }
+    if (level.present) {
+      map['level'] = Variable<int>(level.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonMoveTableCompanion(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('moveId: $moveId, ')
+          ..write('versionGroup: $versionGroup, ')
+          ..write('versionGroupId: $versionGroupId, ')
+          ..write('learnMethod: $learnMethod, ')
+          ..write('level: $level, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EvolutionNodeTableTable extends EvolutionNodeTable
+    with TableInfo<$EvolutionNodeTableTable, EvolutionNodeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EvolutionNodeTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _speciesIdMeta = const VerificationMeta(
+    'speciesId',
+  );
+  @override
+  late final GeneratedColumn<int> speciesId = GeneratedColumn<int>(
+    'species_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chainIdMeta = const VerificationMeta(
+    'chainId',
+  );
+  @override
+  late final GeneratedColumn<int> chainId = GeneratedColumn<int>(
+    'chain_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _evolvesFromSpeciesIdMeta =
+      const VerificationMeta('evolvesFromSpeciesId');
+  @override
+  late final GeneratedColumn<int> evolvesFromSpeciesId = GeneratedColumn<int>(
+    'evolves_from_species_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _triggerMeta = const VerificationMeta(
+    'trigger',
+  );
+  @override
+  late final GeneratedColumn<String> trigger = GeneratedColumn<String>(
+    'trigger',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _minLevelMeta = const VerificationMeta(
+    'minLevel',
+  );
+  @override
+  late final GeneratedColumn<int> minLevel = GeneratedColumn<int>(
+    'min_level',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _itemMeta = const VerificationMeta('item');
+  @override
+  late final GeneratedColumn<String> item = GeneratedColumn<String>(
+    'item',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _minHappinessMeta = const VerificationMeta(
+    'minHappiness',
+  );
+  @override
+  late final GeneratedColumn<int> minHappiness = GeneratedColumn<int>(
+    'min_happiness',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timeOfDayMeta = const VerificationMeta(
+    'timeOfDay',
+  );
+  @override
+  late final GeneratedColumn<String> timeOfDay = GeneratedColumn<String>(
+    'time_of_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    speciesId,
+    chainId,
+    name,
+    evolvesFromSpeciesId,
+    trigger,
+    minLevel,
+    item,
+    minHappiness,
+    timeOfDay,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'evolution_nodes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EvolutionNodeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('species_id')) {
+      context.handle(
+        _speciesIdMeta,
+        speciesId.isAcceptableOrUnknown(data['species_id']!, _speciesIdMeta),
+      );
+    }
+    if (data.containsKey('chain_id')) {
+      context.handle(
+        _chainIdMeta,
+        chainId.isAcceptableOrUnknown(data['chain_id']!, _chainIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chainIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('evolves_from_species_id')) {
+      context.handle(
+        _evolvesFromSpeciesIdMeta,
+        evolvesFromSpeciesId.isAcceptableOrUnknown(
+          data['evolves_from_species_id']!,
+          _evolvesFromSpeciesIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('trigger')) {
+      context.handle(
+        _triggerMeta,
+        trigger.isAcceptableOrUnknown(data['trigger']!, _triggerMeta),
+      );
+    }
+    if (data.containsKey('min_level')) {
+      context.handle(
+        _minLevelMeta,
+        minLevel.isAcceptableOrUnknown(data['min_level']!, _minLevelMeta),
+      );
+    }
+    if (data.containsKey('item')) {
+      context.handle(
+        _itemMeta,
+        item.isAcceptableOrUnknown(data['item']!, _itemMeta),
+      );
+    }
+    if (data.containsKey('min_happiness')) {
+      context.handle(
+        _minHappinessMeta,
+        minHappiness.isAcceptableOrUnknown(
+          data['min_happiness']!,
+          _minHappinessMeta,
+        ),
+      );
+    }
+    if (data.containsKey('time_of_day')) {
+      context.handle(
+        _timeOfDayMeta,
+        timeOfDay.isAcceptableOrUnknown(data['time_of_day']!, _timeOfDayMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {speciesId};
+  @override
+  EvolutionNodeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EvolutionNodeRow(
+      speciesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}species_id'],
+      )!,
+      chainId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chain_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      evolvesFromSpeciesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}evolves_from_species_id'],
+      ),
+      trigger: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trigger'],
+      ),
+      minLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}min_level'],
+      ),
+      item: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item'],
+      ),
+      minHappiness: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}min_happiness'],
+      ),
+      timeOfDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time_of_day'],
+      ),
+    );
+  }
+
+  @override
+  $EvolutionNodeTableTable createAlias(String alias) {
+    return $EvolutionNodeTableTable(attachedDatabase, alias);
+  }
+}
+
+class EvolutionNodeRow extends DataClass
+    implements Insertable<EvolutionNodeRow> {
+  final int speciesId;
+  final int chainId;
+  final String name;
+  final int? evolvesFromSpeciesId;
+  final String? trigger;
+  final int? minLevel;
+  final String? item;
+  final int? minHappiness;
+  final String? timeOfDay;
+  const EvolutionNodeRow({
+    required this.speciesId,
+    required this.chainId,
+    required this.name,
+    this.evolvesFromSpeciesId,
+    this.trigger,
+    this.minLevel,
+    this.item,
+    this.minHappiness,
+    this.timeOfDay,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['species_id'] = Variable<int>(speciesId);
+    map['chain_id'] = Variable<int>(chainId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || evolvesFromSpeciesId != null) {
+      map['evolves_from_species_id'] = Variable<int>(evolvesFromSpeciesId);
+    }
+    if (!nullToAbsent || trigger != null) {
+      map['trigger'] = Variable<String>(trigger);
+    }
+    if (!nullToAbsent || minLevel != null) {
+      map['min_level'] = Variable<int>(minLevel);
+    }
+    if (!nullToAbsent || item != null) {
+      map['item'] = Variable<String>(item);
+    }
+    if (!nullToAbsent || minHappiness != null) {
+      map['min_happiness'] = Variable<int>(minHappiness);
+    }
+    if (!nullToAbsent || timeOfDay != null) {
+      map['time_of_day'] = Variable<String>(timeOfDay);
+    }
+    return map;
+  }
+
+  EvolutionNodeTableCompanion toCompanion(bool nullToAbsent) {
+    return EvolutionNodeTableCompanion(
+      speciesId: Value(speciesId),
+      chainId: Value(chainId),
+      name: Value(name),
+      evolvesFromSpeciesId: evolvesFromSpeciesId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(evolvesFromSpeciesId),
+      trigger: trigger == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trigger),
+      minLevel: minLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(minLevel),
+      item: item == null && nullToAbsent ? const Value.absent() : Value(item),
+      minHappiness: minHappiness == null && nullToAbsent
+          ? const Value.absent()
+          : Value(minHappiness),
+      timeOfDay: timeOfDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timeOfDay),
+    );
+  }
+
+  factory EvolutionNodeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EvolutionNodeRow(
+      speciesId: serializer.fromJson<int>(json['speciesId']),
+      chainId: serializer.fromJson<int>(json['chainId']),
+      name: serializer.fromJson<String>(json['name']),
+      evolvesFromSpeciesId: serializer.fromJson<int?>(
+        json['evolvesFromSpeciesId'],
+      ),
+      trigger: serializer.fromJson<String?>(json['trigger']),
+      minLevel: serializer.fromJson<int?>(json['minLevel']),
+      item: serializer.fromJson<String?>(json['item']),
+      minHappiness: serializer.fromJson<int?>(json['minHappiness']),
+      timeOfDay: serializer.fromJson<String?>(json['timeOfDay']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'speciesId': serializer.toJson<int>(speciesId),
+      'chainId': serializer.toJson<int>(chainId),
+      'name': serializer.toJson<String>(name),
+      'evolvesFromSpeciesId': serializer.toJson<int?>(evolvesFromSpeciesId),
+      'trigger': serializer.toJson<String?>(trigger),
+      'minLevel': serializer.toJson<int?>(minLevel),
+      'item': serializer.toJson<String?>(item),
+      'minHappiness': serializer.toJson<int?>(minHappiness),
+      'timeOfDay': serializer.toJson<String?>(timeOfDay),
+    };
+  }
+
+  EvolutionNodeRow copyWith({
+    int? speciesId,
+    int? chainId,
+    String? name,
+    Value<int?> evolvesFromSpeciesId = const Value.absent(),
+    Value<String?> trigger = const Value.absent(),
+    Value<int?> minLevel = const Value.absent(),
+    Value<String?> item = const Value.absent(),
+    Value<int?> minHappiness = const Value.absent(),
+    Value<String?> timeOfDay = const Value.absent(),
+  }) => EvolutionNodeRow(
+    speciesId: speciesId ?? this.speciesId,
+    chainId: chainId ?? this.chainId,
+    name: name ?? this.name,
+    evolvesFromSpeciesId: evolvesFromSpeciesId.present
+        ? evolvesFromSpeciesId.value
+        : this.evolvesFromSpeciesId,
+    trigger: trigger.present ? trigger.value : this.trigger,
+    minLevel: minLevel.present ? minLevel.value : this.minLevel,
+    item: item.present ? item.value : this.item,
+    minHappiness: minHappiness.present ? minHappiness.value : this.minHappiness,
+    timeOfDay: timeOfDay.present ? timeOfDay.value : this.timeOfDay,
+  );
+  EvolutionNodeRow copyWithCompanion(EvolutionNodeTableCompanion data) {
+    return EvolutionNodeRow(
+      speciesId: data.speciesId.present ? data.speciesId.value : this.speciesId,
+      chainId: data.chainId.present ? data.chainId.value : this.chainId,
+      name: data.name.present ? data.name.value : this.name,
+      evolvesFromSpeciesId: data.evolvesFromSpeciesId.present
+          ? data.evolvesFromSpeciesId.value
+          : this.evolvesFromSpeciesId,
+      trigger: data.trigger.present ? data.trigger.value : this.trigger,
+      minLevel: data.minLevel.present ? data.minLevel.value : this.minLevel,
+      item: data.item.present ? data.item.value : this.item,
+      minHappiness: data.minHappiness.present
+          ? data.minHappiness.value
+          : this.minHappiness,
+      timeOfDay: data.timeOfDay.present ? data.timeOfDay.value : this.timeOfDay,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EvolutionNodeRow(')
+          ..write('speciesId: $speciesId, ')
+          ..write('chainId: $chainId, ')
+          ..write('name: $name, ')
+          ..write('evolvesFromSpeciesId: $evolvesFromSpeciesId, ')
+          ..write('trigger: $trigger, ')
+          ..write('minLevel: $minLevel, ')
+          ..write('item: $item, ')
+          ..write('minHappiness: $minHappiness, ')
+          ..write('timeOfDay: $timeOfDay')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    speciesId,
+    chainId,
+    name,
+    evolvesFromSpeciesId,
+    trigger,
+    minLevel,
+    item,
+    minHappiness,
+    timeOfDay,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EvolutionNodeRow &&
+          other.speciesId == this.speciesId &&
+          other.chainId == this.chainId &&
+          other.name == this.name &&
+          other.evolvesFromSpeciesId == this.evolvesFromSpeciesId &&
+          other.trigger == this.trigger &&
+          other.minLevel == this.minLevel &&
+          other.item == this.item &&
+          other.minHappiness == this.minHappiness &&
+          other.timeOfDay == this.timeOfDay);
+}
+
+class EvolutionNodeTableCompanion extends UpdateCompanion<EvolutionNodeRow> {
+  final Value<int> speciesId;
+  final Value<int> chainId;
+  final Value<String> name;
+  final Value<int?> evolvesFromSpeciesId;
+  final Value<String?> trigger;
+  final Value<int?> minLevel;
+  final Value<String?> item;
+  final Value<int?> minHappiness;
+  final Value<String?> timeOfDay;
+  const EvolutionNodeTableCompanion({
+    this.speciesId = const Value.absent(),
+    this.chainId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.evolvesFromSpeciesId = const Value.absent(),
+    this.trigger = const Value.absent(),
+    this.minLevel = const Value.absent(),
+    this.item = const Value.absent(),
+    this.minHappiness = const Value.absent(),
+    this.timeOfDay = const Value.absent(),
+  });
+  EvolutionNodeTableCompanion.insert({
+    this.speciesId = const Value.absent(),
+    required int chainId,
+    required String name,
+    this.evolvesFromSpeciesId = const Value.absent(),
+    this.trigger = const Value.absent(),
+    this.minLevel = const Value.absent(),
+    this.item = const Value.absent(),
+    this.minHappiness = const Value.absent(),
+    this.timeOfDay = const Value.absent(),
+  }) : chainId = Value(chainId),
+       name = Value(name);
+  static Insertable<EvolutionNodeRow> custom({
+    Expression<int>? speciesId,
+    Expression<int>? chainId,
+    Expression<String>? name,
+    Expression<int>? evolvesFromSpeciesId,
+    Expression<String>? trigger,
+    Expression<int>? minLevel,
+    Expression<String>? item,
+    Expression<int>? minHappiness,
+    Expression<String>? timeOfDay,
+  }) {
+    return RawValuesInsertable({
+      if (speciesId != null) 'species_id': speciesId,
+      if (chainId != null) 'chain_id': chainId,
+      if (name != null) 'name': name,
+      if (evolvesFromSpeciesId != null)
+        'evolves_from_species_id': evolvesFromSpeciesId,
+      if (trigger != null) 'trigger': trigger,
+      if (minLevel != null) 'min_level': minLevel,
+      if (item != null) 'item': item,
+      if (minHappiness != null) 'min_happiness': minHappiness,
+      if (timeOfDay != null) 'time_of_day': timeOfDay,
+    });
+  }
+
+  EvolutionNodeTableCompanion copyWith({
+    Value<int>? speciesId,
+    Value<int>? chainId,
+    Value<String>? name,
+    Value<int?>? evolvesFromSpeciesId,
+    Value<String?>? trigger,
+    Value<int?>? minLevel,
+    Value<String?>? item,
+    Value<int?>? minHappiness,
+    Value<String?>? timeOfDay,
+  }) {
+    return EvolutionNodeTableCompanion(
+      speciesId: speciesId ?? this.speciesId,
+      chainId: chainId ?? this.chainId,
+      name: name ?? this.name,
+      evolvesFromSpeciesId: evolvesFromSpeciesId ?? this.evolvesFromSpeciesId,
+      trigger: trigger ?? this.trigger,
+      minLevel: minLevel ?? this.minLevel,
+      item: item ?? this.item,
+      minHappiness: minHappiness ?? this.minHappiness,
+      timeOfDay: timeOfDay ?? this.timeOfDay,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (speciesId.present) {
+      map['species_id'] = Variable<int>(speciesId.value);
+    }
+    if (chainId.present) {
+      map['chain_id'] = Variable<int>(chainId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (evolvesFromSpeciesId.present) {
+      map['evolves_from_species_id'] = Variable<int>(
+        evolvesFromSpeciesId.value,
+      );
+    }
+    if (trigger.present) {
+      map['trigger'] = Variable<String>(trigger.value);
+    }
+    if (minLevel.present) {
+      map['min_level'] = Variable<int>(minLevel.value);
+    }
+    if (item.present) {
+      map['item'] = Variable<String>(item.value);
+    }
+    if (minHappiness.present) {
+      map['min_happiness'] = Variable<int>(minHappiness.value);
+    }
+    if (timeOfDay.present) {
+      map['time_of_day'] = Variable<String>(timeOfDay.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EvolutionNodeTableCompanion(')
+          ..write('speciesId: $speciesId, ')
+          ..write('chainId: $chainId, ')
+          ..write('name: $name, ')
+          ..write('evolvesFromSpeciesId: $evolvesFromSpeciesId, ')
+          ..write('trigger: $trigger, ')
+          ..write('minLevel: $minLevel, ')
+          ..write('item: $item, ')
+          ..write('minHappiness: $minHappiness, ')
+          ..write('timeOfDay: $timeOfDay')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TypeEfficacyTableTable extends TypeEfficacyTable
+    with TableInfo<$TypeEfficacyTableTable, TypeEfficacyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TypeEfficacyTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _attackingTypeIdMeta = const VerificationMeta(
+    'attackingTypeId',
+  );
+  @override
+  late final GeneratedColumn<int> attackingTypeId = GeneratedColumn<int>(
+    'attacking_type_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _defendingTypeIdMeta = const VerificationMeta(
+    'defendingTypeId',
+  );
+  @override
+  late final GeneratedColumn<int> defendingTypeId = GeneratedColumn<int>(
+    'defending_type_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _factorMeta = const VerificationMeta('factor');
+  @override
+  late final GeneratedColumn<int> factor = GeneratedColumn<int>(
+    'factor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    attackingTypeId,
+    defendingTypeId,
+    factor,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'type_efficacy';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TypeEfficacyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('attacking_type_id')) {
+      context.handle(
+        _attackingTypeIdMeta,
+        attackingTypeId.isAcceptableOrUnknown(
+          data['attacking_type_id']!,
+          _attackingTypeIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attackingTypeIdMeta);
+    }
+    if (data.containsKey('defending_type_id')) {
+      context.handle(
+        _defendingTypeIdMeta,
+        defendingTypeId.isAcceptableOrUnknown(
+          data['defending_type_id']!,
+          _defendingTypeIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_defendingTypeIdMeta);
+    }
+    if (data.containsKey('factor')) {
+      context.handle(
+        _factorMeta,
+        factor.isAcceptableOrUnknown(data['factor']!, _factorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_factorMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {attackingTypeId, defendingTypeId};
+  @override
+  TypeEfficacyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TypeEfficacyRow(
+      attackingTypeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attacking_type_id'],
+      )!,
+      defendingTypeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}defending_type_id'],
+      )!,
+      factor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}factor'],
+      )!,
+    );
+  }
+
+  @override
+  $TypeEfficacyTableTable createAlias(String alias) {
+    return $TypeEfficacyTableTable(attachedDatabase, alias);
+  }
+}
+
+class TypeEfficacyRow extends DataClass implements Insertable<TypeEfficacyRow> {
+  final int attackingTypeId;
+  final int defendingTypeId;
+  final int factor;
+  const TypeEfficacyRow({
+    required this.attackingTypeId,
+    required this.defendingTypeId,
+    required this.factor,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['attacking_type_id'] = Variable<int>(attackingTypeId);
+    map['defending_type_id'] = Variable<int>(defendingTypeId);
+    map['factor'] = Variable<int>(factor);
+    return map;
+  }
+
+  TypeEfficacyTableCompanion toCompanion(bool nullToAbsent) {
+    return TypeEfficacyTableCompanion(
+      attackingTypeId: Value(attackingTypeId),
+      defendingTypeId: Value(defendingTypeId),
+      factor: Value(factor),
+    );
+  }
+
+  factory TypeEfficacyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TypeEfficacyRow(
+      attackingTypeId: serializer.fromJson<int>(json['attackingTypeId']),
+      defendingTypeId: serializer.fromJson<int>(json['defendingTypeId']),
+      factor: serializer.fromJson<int>(json['factor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'attackingTypeId': serializer.toJson<int>(attackingTypeId),
+      'defendingTypeId': serializer.toJson<int>(defendingTypeId),
+      'factor': serializer.toJson<int>(factor),
+    };
+  }
+
+  TypeEfficacyRow copyWith({
+    int? attackingTypeId,
+    int? defendingTypeId,
+    int? factor,
+  }) => TypeEfficacyRow(
+    attackingTypeId: attackingTypeId ?? this.attackingTypeId,
+    defendingTypeId: defendingTypeId ?? this.defendingTypeId,
+    factor: factor ?? this.factor,
+  );
+  TypeEfficacyRow copyWithCompanion(TypeEfficacyTableCompanion data) {
+    return TypeEfficacyRow(
+      attackingTypeId: data.attackingTypeId.present
+          ? data.attackingTypeId.value
+          : this.attackingTypeId,
+      defendingTypeId: data.defendingTypeId.present
+          ? data.defendingTypeId.value
+          : this.defendingTypeId,
+      factor: data.factor.present ? data.factor.value : this.factor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TypeEfficacyRow(')
+          ..write('attackingTypeId: $attackingTypeId, ')
+          ..write('defendingTypeId: $defendingTypeId, ')
+          ..write('factor: $factor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(attackingTypeId, defendingTypeId, factor);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TypeEfficacyRow &&
+          other.attackingTypeId == this.attackingTypeId &&
+          other.defendingTypeId == this.defendingTypeId &&
+          other.factor == this.factor);
+}
+
+class TypeEfficacyTableCompanion extends UpdateCompanion<TypeEfficacyRow> {
+  final Value<int> attackingTypeId;
+  final Value<int> defendingTypeId;
+  final Value<int> factor;
+  final Value<int> rowid;
+  const TypeEfficacyTableCompanion({
+    this.attackingTypeId = const Value.absent(),
+    this.defendingTypeId = const Value.absent(),
+    this.factor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TypeEfficacyTableCompanion.insert({
+    required int attackingTypeId,
+    required int defendingTypeId,
+    required int factor,
+    this.rowid = const Value.absent(),
+  }) : attackingTypeId = Value(attackingTypeId),
+       defendingTypeId = Value(defendingTypeId),
+       factor = Value(factor);
+  static Insertable<TypeEfficacyRow> custom({
+    Expression<int>? attackingTypeId,
+    Expression<int>? defendingTypeId,
+    Expression<int>? factor,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (attackingTypeId != null) 'attacking_type_id': attackingTypeId,
+      if (defendingTypeId != null) 'defending_type_id': defendingTypeId,
+      if (factor != null) 'factor': factor,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TypeEfficacyTableCompanion copyWith({
+    Value<int>? attackingTypeId,
+    Value<int>? defendingTypeId,
+    Value<int>? factor,
+    Value<int>? rowid,
+  }) {
+    return TypeEfficacyTableCompanion(
+      attackingTypeId: attackingTypeId ?? this.attackingTypeId,
+      defendingTypeId: defendingTypeId ?? this.defendingTypeId,
+      factor: factor ?? this.factor,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (attackingTypeId.present) {
+      map['attacking_type_id'] = Variable<int>(attackingTypeId.value);
+    }
+    if (defendingTypeId.present) {
+      map['defending_type_id'] = Variable<int>(defendingTypeId.value);
+    }
+    if (factor.present) {
+      map['factor'] = Variable<int>(factor.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TypeEfficacyTableCompanion(')
+          ..write('attackingTypeId: $attackingTypeId, ')
+          ..write('defendingTypeId: $defendingTypeId, ')
+          ..write('factor: $factor, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1474,6 +4206,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FavoriteTableTable favoriteTable = $FavoriteTableTable(this);
   late final $SyncMetadataTableTable syncMetadataTable =
       $SyncMetadataTableTable(this);
+  late final $PokemonStatTableTable pokemonStatTable = $PokemonStatTableTable(
+    this,
+  );
+  late final $AbilityTableTable abilityTable = $AbilityTableTable(this);
+  late final $PokemonAbilityTableTable pokemonAbilityTable =
+      $PokemonAbilityTableTable(this);
+  late final $MoveTableTable moveTable = $MoveTableTable(this);
+  late final $PokemonMoveTableTable pokemonMoveTable = $PokemonMoveTableTable(
+    this,
+  );
+  late final $EvolutionNodeTableTable evolutionNodeTable =
+      $EvolutionNodeTableTable(this);
+  late final $TypeEfficacyTableTable typeEfficacyTable =
+      $TypeEfficacyTableTable(this);
   late final Index idxPokemonName = Index(
     'idx_pokemon_name',
     'CREATE INDEX idx_pokemon_name ON pokemon (name)',
@@ -1486,9 +4232,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_pokemon_bst',
     'CREATE INDEX idx_pokemon_bst ON pokemon (base_stat_total)',
   );
+  late final Index idxPokemonSpecies = Index(
+    'idx_pokemon_species',
+    'CREATE INDEX idx_pokemon_species ON pokemon (species_id)',
+  );
   late final Index idxPokemonTypesType = Index(
     'idx_pokemon_types_type',
     'CREATE INDEX idx_pokemon_types_type ON pokemon_types (type_id)',
+  );
+  late final Index idxPokemonMovesLookup = Index(
+    'idx_pokemon_moves_lookup',
+    'CREATE INDEX idx_pokemon_moves_lookup ON pokemon_moves (pokemon_id, version_group, learn_method)',
+  );
+  late final Index idxEvolutionChain = Index(
+    'idx_evolution_chain',
+    'CREATE INDEX idx_evolution_chain ON evolution_nodes (chain_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1500,10 +4258,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pokemonTypeTable,
     favoriteTable,
     syncMetadataTable,
+    pokemonStatTable,
+    abilityTable,
+    pokemonAbilityTable,
+    moveTable,
+    pokemonMoveTable,
+    evolutionNodeTable,
+    typeEfficacyTable,
     idxPokemonName,
     idxPokemonGeneration,
     idxPokemonBst,
+    idxPokemonSpecies,
     idxPokemonTypesType,
+    idxPokemonMovesLookup,
+    idxEvolutionChain,
   ];
 }
 
@@ -1515,6 +4283,14 @@ typedef $$PokemonTableTableCreateCompanionBuilder =
       Value<int?> baseStatTotal,
       Value<String?> spriteUrl,
       required DateTime updatedAt,
+      Value<int?> speciesId,
+      Value<bool> isDefault,
+      Value<int?> heightDm,
+      Value<int?> weightHg,
+      Value<String?> shinyUrl,
+      Value<int?> evolutionChainId,
+      Value<String?> eggGroupsJson,
+      Value<String?> gamesJson,
     });
 typedef $$PokemonTableTableUpdateCompanionBuilder =
     PokemonTableCompanion Function({
@@ -1524,6 +4300,14 @@ typedef $$PokemonTableTableUpdateCompanionBuilder =
       Value<int?> baseStatTotal,
       Value<String?> spriteUrl,
       Value<DateTime> updatedAt,
+      Value<int?> speciesId,
+      Value<bool> isDefault,
+      Value<int?> heightDm,
+      Value<int?> weightHg,
+      Value<String?> shinyUrl,
+      Value<int?> evolutionChainId,
+      Value<String?> eggGroupsJson,
+      Value<String?> gamesJson,
     });
 
 final class $$PokemonTableTableReferences
@@ -1573,6 +4357,76 @@ final class $$PokemonTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PokemonStatTableTable, List<PokemonStatRow>>
+  _pokemonStatTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pokemonStatTable,
+    aliasName: $_aliasNameGenerator(
+      db.pokemonTable.id,
+      db.pokemonStatTable.pokemonId,
+    ),
+  );
+
+  $$PokemonStatTableTableProcessedTableManager get pokemonStatTableRefs {
+    final manager = $$PokemonStatTableTableTableManager(
+      $_db,
+      $_db.pokemonStatTable,
+    ).filter((f) => f.pokemonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonStatTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PokemonAbilityTableTable, List<PokemonAbilityRow>>
+  _pokemonAbilityTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.pokemonAbilityTable,
+        aliasName: $_aliasNameGenerator(
+          db.pokemonTable.id,
+          db.pokemonAbilityTable.pokemonId,
+        ),
+      );
+
+  $$PokemonAbilityTableTableProcessedTableManager get pokemonAbilityTableRefs {
+    final manager = $$PokemonAbilityTableTableTableManager(
+      $_db,
+      $_db.pokemonAbilityTable,
+    ).filter((f) => f.pokemonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonAbilityTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PokemonMoveTableTable, List<PokemonMoveRow>>
+  _pokemonMoveTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pokemonMoveTable,
+    aliasName: $_aliasNameGenerator(
+      db.pokemonTable.id,
+      db.pokemonMoveTable.pokemonId,
+    ),
+  );
+
+  $$PokemonMoveTableTableProcessedTableManager get pokemonMoveTableRefs {
+    final manager = $$PokemonMoveTableTableTableManager(
+      $_db,
+      $_db.pokemonMoveTable,
+    ).filter((f) => f.pokemonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonMoveTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PokemonTableTableFilterComposer
@@ -1611,6 +4465,46 @@ class $$PokemonTableTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get speciesId => $composableBuilder(
+    column: $table.speciesId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get heightDm => $composableBuilder(
+    column: $table.heightDm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weightHg => $composableBuilder(
+    column: $table.weightHg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shinyUrl => $composableBuilder(
+    column: $table.shinyUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get evolutionChainId => $composableBuilder(
+    column: $table.evolutionChainId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eggGroupsJson => $composableBuilder(
+    column: $table.eggGroupsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gamesJson => $composableBuilder(
+    column: $table.gamesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1663,6 +4557,81 @@ class $$PokemonTableTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> pokemonStatTableRefs(
+    Expression<bool> Function($$PokemonStatTableTableFilterComposer f) f,
+  ) {
+    final $$PokemonStatTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonStatTable,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonStatTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonStatTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pokemonAbilityTableRefs(
+    Expression<bool> Function($$PokemonAbilityTableTableFilterComposer f) f,
+  ) {
+    final $$PokemonAbilityTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonAbilityTable,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonAbilityTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonAbilityTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pokemonMoveTableRefs(
+    Expression<bool> Function($$PokemonMoveTableTableFilterComposer f) f,
+  ) {
+    final $$PokemonMoveTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonMoveTable,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonMoveTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PokemonTableTableOrderingComposer
@@ -1703,6 +4672,46 @@ class $$PokemonTableTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get speciesId => $composableBuilder(
+    column: $table.speciesId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get heightDm => $composableBuilder(
+    column: $table.heightDm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weightHg => $composableBuilder(
+    column: $table.weightHg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shinyUrl => $composableBuilder(
+    column: $table.shinyUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get evolutionChainId => $composableBuilder(
+    column: $table.evolutionChainId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eggGroupsJson => $composableBuilder(
+    column: $table.eggGroupsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gamesJson => $composableBuilder(
+    column: $table.gamesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PokemonTableTableAnnotationComposer
@@ -1735,6 +4744,34 @@ class $$PokemonTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get speciesId =>
+      $composableBuilder(column: $table.speciesId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<int> get heightDm =>
+      $composableBuilder(column: $table.heightDm, builder: (column) => column);
+
+  GeneratedColumn<int> get weightHg =>
+      $composableBuilder(column: $table.weightHg, builder: (column) => column);
+
+  GeneratedColumn<String> get shinyUrl =>
+      $composableBuilder(column: $table.shinyUrl, builder: (column) => column);
+
+  GeneratedColumn<int> get evolutionChainId => $composableBuilder(
+    column: $table.evolutionChainId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get eggGroupsJson => $composableBuilder(
+    column: $table.eggGroupsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get gamesJson =>
+      $composableBuilder(column: $table.gamesJson, builder: (column) => column);
 
   Expression<T> pokemonTypeTableRefs<T extends Object>(
     Expression<T> Function($$PokemonTypeTableTableAnnotationComposer a) f,
@@ -1785,6 +4822,82 @@ class $$PokemonTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pokemonStatTableRefs<T extends Object>(
+    Expression<T> Function($$PokemonStatTableTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonStatTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonStatTable,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonStatTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonStatTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> pokemonAbilityTableRefs<T extends Object>(
+    Expression<T> Function($$PokemonAbilityTableTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonAbilityTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.pokemonAbilityTable,
+          getReferencedColumn: (t) => t.pokemonId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PokemonAbilityTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.pokemonAbilityTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> pokemonMoveTableRefs<T extends Object>(
+    Expression<T> Function($$PokemonMoveTableTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonMoveTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonMoveTable,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonMoveTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PokemonTableTableTableManager
@@ -1803,6 +4916,9 @@ class $$PokemonTableTableTableManager
           PrefetchHooks Function({
             bool pokemonTypeTableRefs,
             bool favoriteTableRefs,
+            bool pokemonStatTableRefs,
+            bool pokemonAbilityTableRefs,
+            bool pokemonMoveTableRefs,
           })
         > {
   $$PokemonTableTableTableManager(_$AppDatabase db, $PokemonTableTable table)
@@ -1824,6 +4940,14 @@ class $$PokemonTableTableTableManager
                 Value<int?> baseStatTotal = const Value.absent(),
                 Value<String?> spriteUrl = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> speciesId = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<int?> heightDm = const Value.absent(),
+                Value<int?> weightHg = const Value.absent(),
+                Value<String?> shinyUrl = const Value.absent(),
+                Value<int?> evolutionChainId = const Value.absent(),
+                Value<String?> eggGroupsJson = const Value.absent(),
+                Value<String?> gamesJson = const Value.absent(),
               }) => PokemonTableCompanion(
                 id: id,
                 name: name,
@@ -1831,6 +4955,14 @@ class $$PokemonTableTableTableManager
                 baseStatTotal: baseStatTotal,
                 spriteUrl: spriteUrl,
                 updatedAt: updatedAt,
+                speciesId: speciesId,
+                isDefault: isDefault,
+                heightDm: heightDm,
+                weightHg: weightHg,
+                shinyUrl: shinyUrl,
+                evolutionChainId: evolutionChainId,
+                eggGroupsJson: eggGroupsJson,
+                gamesJson: gamesJson,
               ),
           createCompanionCallback:
               ({
@@ -1840,6 +4972,14 @@ class $$PokemonTableTableTableManager
                 Value<int?> baseStatTotal = const Value.absent(),
                 Value<String?> spriteUrl = const Value.absent(),
                 required DateTime updatedAt,
+                Value<int?> speciesId = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<int?> heightDm = const Value.absent(),
+                Value<int?> weightHg = const Value.absent(),
+                Value<String?> shinyUrl = const Value.absent(),
+                Value<int?> evolutionChainId = const Value.absent(),
+                Value<String?> eggGroupsJson = const Value.absent(),
+                Value<String?> gamesJson = const Value.absent(),
               }) => PokemonTableCompanion.insert(
                 id: id,
                 name: name,
@@ -1847,6 +4987,14 @@ class $$PokemonTableTableTableManager
                 baseStatTotal: baseStatTotal,
                 spriteUrl: spriteUrl,
                 updatedAt: updatedAt,
+                speciesId: speciesId,
+                isDefault: isDefault,
+                heightDm: heightDm,
+                weightHg: weightHg,
+                shinyUrl: shinyUrl,
+                evolutionChainId: evolutionChainId,
+                eggGroupsJson: eggGroupsJson,
+                gamesJson: gamesJson,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -1857,12 +5005,21 @@ class $$PokemonTableTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({pokemonTypeTableRefs = false, favoriteTableRefs = false}) {
+              ({
+                pokemonTypeTableRefs = false,
+                favoriteTableRefs = false,
+                pokemonStatTableRefs = false,
+                pokemonAbilityTableRefs = false,
+                pokemonMoveTableRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (pokemonTypeTableRefs) db.pokemonTypeTable,
                     if (favoriteTableRefs) db.favoriteTable,
+                    if (pokemonStatTableRefs) db.pokemonStatTable,
+                    if (pokemonAbilityTableRefs) db.pokemonAbilityTable,
+                    if (pokemonMoveTableRefs) db.pokemonMoveTable,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -1909,6 +5066,69 @@ class $$PokemonTableTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (pokemonStatTableRefs)
+                        await $_getPrefetchedData<
+                          PokemonRow,
+                          $PokemonTableTable,
+                          PokemonStatRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PokemonTableTableReferences
+                              ._pokemonStatTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PokemonTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonStatTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.pokemonId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (pokemonAbilityTableRefs)
+                        await $_getPrefetchedData<
+                          PokemonRow,
+                          $PokemonTableTable,
+                          PokemonAbilityRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PokemonTableTableReferences
+                              ._pokemonAbilityTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PokemonTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonAbilityTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.pokemonId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (pokemonMoveTableRefs)
+                        await $_getPrefetchedData<
+                          PokemonRow,
+                          $PokemonTableTable,
+                          PokemonMoveRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PokemonTableTableReferences
+                              ._pokemonMoveTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PokemonTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonMoveTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.pokemonId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -1932,6 +5152,9 @@ typedef $$PokemonTableTableProcessedTableManager =
       PrefetchHooks Function({
         bool pokemonTypeTableRefs,
         bool favoriteTableRefs,
+        bool pokemonStatTableRefs,
+        bool pokemonAbilityTableRefs,
+        bool pokemonMoveTableRefs,
       })
     >;
 typedef $$TypeTableTableCreateCompanionBuilder =
@@ -3023,6 +6246,2115 @@ typedef $$SyncMetadataTableTableProcessedTableManager =
       SyncMetadataRow,
       PrefetchHooks Function()
     >;
+typedef $$PokemonStatTableTableCreateCompanionBuilder =
+    PokemonStatTableCompanion Function({
+      required int pokemonId,
+      required String statName,
+      required int baseStat,
+      Value<int> rowid,
+    });
+typedef $$PokemonStatTableTableUpdateCompanionBuilder =
+    PokemonStatTableCompanion Function({
+      Value<int> pokemonId,
+      Value<String> statName,
+      Value<int> baseStat,
+      Value<int> rowid,
+    });
+
+final class $$PokemonStatTableTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PokemonStatTableTable, PokemonStatRow> {
+  $$PokemonStatTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PokemonTableTable _pokemonIdTable(_$AppDatabase db) =>
+      db.pokemonTable.createAlias(
+        $_aliasNameGenerator(db.pokemonStatTable.pokemonId, db.pokemonTable.id),
+      );
+
+  $$PokemonTableTableProcessedTableManager get pokemonId {
+    final $_column = $_itemColumn<int>('pokemon_id')!;
+
+    final manager = $$PokemonTableTableTableManager(
+      $_db,
+      $_db.pokemonTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pokemonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PokemonStatTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PokemonStatTableTable> {
+  $$PokemonStatTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get statName => $composableBuilder(
+    column: $table.statName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseStat => $composableBuilder(
+    column: $table.baseStat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PokemonTableTableFilterComposer get pokemonId {
+    final $$PokemonTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonStatTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PokemonStatTableTable> {
+  $$PokemonStatTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get statName => $composableBuilder(
+    column: $table.statName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseStat => $composableBuilder(
+    column: $table.baseStat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PokemonTableTableOrderingComposer get pokemonId {
+    final $$PokemonTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonStatTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PokemonStatTableTable> {
+  $$PokemonStatTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get statName =>
+      $composableBuilder(column: $table.statName, builder: (column) => column);
+
+  GeneratedColumn<int> get baseStat =>
+      $composableBuilder(column: $table.baseStat, builder: (column) => column);
+
+  $$PokemonTableTableAnnotationComposer get pokemonId {
+    final $$PokemonTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonStatTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PokemonStatTableTable,
+          PokemonStatRow,
+          $$PokemonStatTableTableFilterComposer,
+          $$PokemonStatTableTableOrderingComposer,
+          $$PokemonStatTableTableAnnotationComposer,
+          $$PokemonStatTableTableCreateCompanionBuilder,
+          $$PokemonStatTableTableUpdateCompanionBuilder,
+          (PokemonStatRow, $$PokemonStatTableTableReferences),
+          PokemonStatRow,
+          PrefetchHooks Function({bool pokemonId})
+        > {
+  $$PokemonStatTableTableTableManager(
+    _$AppDatabase db,
+    $PokemonStatTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PokemonStatTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PokemonStatTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PokemonStatTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> pokemonId = const Value.absent(),
+                Value<String> statName = const Value.absent(),
+                Value<int> baseStat = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonStatTableCompanion(
+                pokemonId: pokemonId,
+                statName: statName,
+                baseStat: baseStat,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int pokemonId,
+                required String statName,
+                required int baseStat,
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonStatTableCompanion.insert(
+                pokemonId: pokemonId,
+                statName: statName,
+                baseStat: baseStat,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PokemonStatTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pokemonId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.pokemonId,
+                                referencedTable:
+                                    $$PokemonStatTableTableReferences
+                                        ._pokemonIdTable(db),
+                                referencedColumn:
+                                    $$PokemonStatTableTableReferences
+                                        ._pokemonIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PokemonStatTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PokemonStatTableTable,
+      PokemonStatRow,
+      $$PokemonStatTableTableFilterComposer,
+      $$PokemonStatTableTableOrderingComposer,
+      $$PokemonStatTableTableAnnotationComposer,
+      $$PokemonStatTableTableCreateCompanionBuilder,
+      $$PokemonStatTableTableUpdateCompanionBuilder,
+      (PokemonStatRow, $$PokemonStatTableTableReferences),
+      PokemonStatRow,
+      PrefetchHooks Function({bool pokemonId})
+    >;
+typedef $$AbilityTableTableCreateCompanionBuilder =
+    AbilityTableCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<String?> effectSummary,
+    });
+typedef $$AbilityTableTableUpdateCompanionBuilder =
+    AbilityTableCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String?> effectSummary,
+    });
+
+final class $$AbilityTableTableReferences
+    extends BaseReferences<_$AppDatabase, $AbilityTableTable, AbilityRow> {
+  $$AbilityTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PokemonAbilityTableTable, List<PokemonAbilityRow>>
+  _pokemonAbilityTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.pokemonAbilityTable,
+        aliasName: $_aliasNameGenerator(
+          db.abilityTable.id,
+          db.pokemonAbilityTable.abilityId,
+        ),
+      );
+
+  $$PokemonAbilityTableTableProcessedTableManager get pokemonAbilityTableRefs {
+    final manager = $$PokemonAbilityTableTableTableManager(
+      $_db,
+      $_db.pokemonAbilityTable,
+    ).filter((f) => f.abilityId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonAbilityTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AbilityTableTableFilterComposer
+    extends Composer<_$AppDatabase, $AbilityTableTable> {
+  $$AbilityTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectSummary => $composableBuilder(
+    column: $table.effectSummary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> pokemonAbilityTableRefs(
+    Expression<bool> Function($$PokemonAbilityTableTableFilterComposer f) f,
+  ) {
+    final $$PokemonAbilityTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonAbilityTable,
+      getReferencedColumn: (t) => t.abilityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonAbilityTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonAbilityTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AbilityTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $AbilityTableTable> {
+  $$AbilityTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectSummary => $composableBuilder(
+    column: $table.effectSummary,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AbilityTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AbilityTableTable> {
+  $$AbilityTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get effectSummary => $composableBuilder(
+    column: $table.effectSummary,
+    builder: (column) => column,
+  );
+
+  Expression<T> pokemonAbilityTableRefs<T extends Object>(
+    Expression<T> Function($$PokemonAbilityTableTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonAbilityTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.pokemonAbilityTable,
+          getReferencedColumn: (t) => t.abilityId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PokemonAbilityTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.pokemonAbilityTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$AbilityTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AbilityTableTable,
+          AbilityRow,
+          $$AbilityTableTableFilterComposer,
+          $$AbilityTableTableOrderingComposer,
+          $$AbilityTableTableAnnotationComposer,
+          $$AbilityTableTableCreateCompanionBuilder,
+          $$AbilityTableTableUpdateCompanionBuilder,
+          (AbilityRow, $$AbilityTableTableReferences),
+          AbilityRow,
+          PrefetchHooks Function({bool pokemonAbilityTableRefs})
+        > {
+  $$AbilityTableTableTableManager(_$AppDatabase db, $AbilityTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AbilityTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AbilityTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AbilityTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> effectSummary = const Value.absent(),
+              }) => AbilityTableCompanion(
+                id: id,
+                name: name,
+                effectSummary: effectSummary,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<String?> effectSummary = const Value.absent(),
+              }) => AbilityTableCompanion.insert(
+                id: id,
+                name: name,
+                effectSummary: effectSummary,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AbilityTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonAbilityTableRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (pokemonAbilityTableRefs) db.pokemonAbilityTable,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (pokemonAbilityTableRefs)
+                    await $_getPrefetchedData<
+                      AbilityRow,
+                      $AbilityTableTable,
+                      PokemonAbilityRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AbilityTableTableReferences
+                          ._pokemonAbilityTableRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AbilityTableTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).pokemonAbilityTableRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.abilityId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AbilityTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AbilityTableTable,
+      AbilityRow,
+      $$AbilityTableTableFilterComposer,
+      $$AbilityTableTableOrderingComposer,
+      $$AbilityTableTableAnnotationComposer,
+      $$AbilityTableTableCreateCompanionBuilder,
+      $$AbilityTableTableUpdateCompanionBuilder,
+      (AbilityRow, $$AbilityTableTableReferences),
+      AbilityRow,
+      PrefetchHooks Function({bool pokemonAbilityTableRefs})
+    >;
+typedef $$PokemonAbilityTableTableCreateCompanionBuilder =
+    PokemonAbilityTableCompanion Function({
+      required int pokemonId,
+      required int abilityId,
+      required int slot,
+      required bool isHidden,
+      Value<int> rowid,
+    });
+typedef $$PokemonAbilityTableTableUpdateCompanionBuilder =
+    PokemonAbilityTableCompanion Function({
+      Value<int> pokemonId,
+      Value<int> abilityId,
+      Value<int> slot,
+      Value<bool> isHidden,
+      Value<int> rowid,
+    });
+
+final class $$PokemonAbilityTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PokemonAbilityTableTable,
+          PokemonAbilityRow
+        > {
+  $$PokemonAbilityTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PokemonTableTable _pokemonIdTable(_$AppDatabase db) =>
+      db.pokemonTable.createAlias(
+        $_aliasNameGenerator(
+          db.pokemonAbilityTable.pokemonId,
+          db.pokemonTable.id,
+        ),
+      );
+
+  $$PokemonTableTableProcessedTableManager get pokemonId {
+    final $_column = $_itemColumn<int>('pokemon_id')!;
+
+    final manager = $$PokemonTableTableTableManager(
+      $_db,
+      $_db.pokemonTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pokemonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AbilityTableTable _abilityIdTable(_$AppDatabase db) =>
+      db.abilityTable.createAlias(
+        $_aliasNameGenerator(
+          db.pokemonAbilityTable.abilityId,
+          db.abilityTable.id,
+        ),
+      );
+
+  $$AbilityTableTableProcessedTableManager get abilityId {
+    final $_column = $_itemColumn<int>('ability_id')!;
+
+    final manager = $$AbilityTableTableTableManager(
+      $_db,
+      $_db.abilityTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_abilityIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PokemonAbilityTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PokemonAbilityTableTable> {
+  $$PokemonAbilityTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PokemonTableTableFilterComposer get pokemonId {
+    final $$PokemonTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AbilityTableTableFilterComposer get abilityId {
+    final $$AbilityTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.abilityId,
+      referencedTable: $db.abilityTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilityTableTableFilterComposer(
+            $db: $db,
+            $table: $db.abilityTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonAbilityTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PokemonAbilityTableTable> {
+  $$PokemonAbilityTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PokemonTableTableOrderingComposer get pokemonId {
+    final $$PokemonTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AbilityTableTableOrderingComposer get abilityId {
+    final $$AbilityTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.abilityId,
+      referencedTable: $db.abilityTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilityTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.abilityTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonAbilityTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PokemonAbilityTableTable> {
+  $$PokemonAbilityTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<bool> get isHidden =>
+      $composableBuilder(column: $table.isHidden, builder: (column) => column);
+
+  $$PokemonTableTableAnnotationComposer get pokemonId {
+    final $$PokemonTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AbilityTableTableAnnotationComposer get abilityId {
+    final $$AbilityTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.abilityId,
+      referencedTable: $db.abilityTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilityTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.abilityTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonAbilityTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PokemonAbilityTableTable,
+          PokemonAbilityRow,
+          $$PokemonAbilityTableTableFilterComposer,
+          $$PokemonAbilityTableTableOrderingComposer,
+          $$PokemonAbilityTableTableAnnotationComposer,
+          $$PokemonAbilityTableTableCreateCompanionBuilder,
+          $$PokemonAbilityTableTableUpdateCompanionBuilder,
+          (PokemonAbilityRow, $$PokemonAbilityTableTableReferences),
+          PokemonAbilityRow,
+          PrefetchHooks Function({bool pokemonId, bool abilityId})
+        > {
+  $$PokemonAbilityTableTableTableManager(
+    _$AppDatabase db,
+    $PokemonAbilityTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PokemonAbilityTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PokemonAbilityTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PokemonAbilityTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> pokemonId = const Value.absent(),
+                Value<int> abilityId = const Value.absent(),
+                Value<int> slot = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonAbilityTableCompanion(
+                pokemonId: pokemonId,
+                abilityId: abilityId,
+                slot: slot,
+                isHidden: isHidden,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int pokemonId,
+                required int abilityId,
+                required int slot,
+                required bool isHidden,
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonAbilityTableCompanion.insert(
+                pokemonId: pokemonId,
+                abilityId: abilityId,
+                slot: slot,
+                isHidden: isHidden,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PokemonAbilityTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonId = false, abilityId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pokemonId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.pokemonId,
+                                referencedTable:
+                                    $$PokemonAbilityTableTableReferences
+                                        ._pokemonIdTable(db),
+                                referencedColumn:
+                                    $$PokemonAbilityTableTableReferences
+                                        ._pokemonIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (abilityId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.abilityId,
+                                referencedTable:
+                                    $$PokemonAbilityTableTableReferences
+                                        ._abilityIdTable(db),
+                                referencedColumn:
+                                    $$PokemonAbilityTableTableReferences
+                                        ._abilityIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PokemonAbilityTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PokemonAbilityTableTable,
+      PokemonAbilityRow,
+      $$PokemonAbilityTableTableFilterComposer,
+      $$PokemonAbilityTableTableOrderingComposer,
+      $$PokemonAbilityTableTableAnnotationComposer,
+      $$PokemonAbilityTableTableCreateCompanionBuilder,
+      $$PokemonAbilityTableTableUpdateCompanionBuilder,
+      (PokemonAbilityRow, $$PokemonAbilityTableTableReferences),
+      PokemonAbilityRow,
+      PrefetchHooks Function({bool pokemonId, bool abilityId})
+    >;
+typedef $$MoveTableTableCreateCompanionBuilder =
+    MoveTableCompanion Function({Value<int> id, required String name});
+typedef $$MoveTableTableUpdateCompanionBuilder =
+    MoveTableCompanion Function({Value<int> id, Value<String> name});
+
+final class $$MoveTableTableReferences
+    extends BaseReferences<_$AppDatabase, $MoveTableTable, MoveRow> {
+  $$MoveTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PokemonMoveTableTable, List<PokemonMoveRow>>
+  _pokemonMoveTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pokemonMoveTable,
+    aliasName: $_aliasNameGenerator(
+      db.moveTable.id,
+      db.pokemonMoveTable.moveId,
+    ),
+  );
+
+  $$PokemonMoveTableTableProcessedTableManager get pokemonMoveTableRefs {
+    final manager = $$PokemonMoveTableTableTableManager(
+      $_db,
+      $_db.pokemonMoveTable,
+    ).filter((f) => f.moveId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonMoveTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MoveTableTableFilterComposer
+    extends Composer<_$AppDatabase, $MoveTableTable> {
+  $$MoveTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> pokemonMoveTableRefs(
+    Expression<bool> Function($$PokemonMoveTableTableFilterComposer f) f,
+  ) {
+    final $$PokemonMoveTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonMoveTable,
+      getReferencedColumn: (t) => t.moveId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonMoveTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MoveTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $MoveTableTable> {
+  $$MoveTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MoveTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MoveTableTable> {
+  $$MoveTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  Expression<T> pokemonMoveTableRefs<T extends Object>(
+    Expression<T> Function($$PokemonMoveTableTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonMoveTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonMoveTable,
+      getReferencedColumn: (t) => t.moveId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonMoveTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MoveTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MoveTableTable,
+          MoveRow,
+          $$MoveTableTableFilterComposer,
+          $$MoveTableTableOrderingComposer,
+          $$MoveTableTableAnnotationComposer,
+          $$MoveTableTableCreateCompanionBuilder,
+          $$MoveTableTableUpdateCompanionBuilder,
+          (MoveRow, $$MoveTableTableReferences),
+          MoveRow,
+          PrefetchHooks Function({bool pokemonMoveTableRefs})
+        > {
+  $$MoveTableTableTableManager(_$AppDatabase db, $MoveTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MoveTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MoveTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MoveTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+              }) => MoveTableCompanion(id: id, name: name),
+          createCompanionCallback:
+              ({Value<int> id = const Value.absent(), required String name}) =>
+                  MoveTableCompanion.insert(id: id, name: name),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$MoveTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonMoveTableRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (pokemonMoveTableRefs) db.pokemonMoveTable,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (pokemonMoveTableRefs)
+                    await $_getPrefetchedData<
+                      MoveRow,
+                      $MoveTableTable,
+                      PokemonMoveRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MoveTableTableReferences
+                          ._pokemonMoveTableRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MoveTableTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).pokemonMoveTableRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.moveId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MoveTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MoveTableTable,
+      MoveRow,
+      $$MoveTableTableFilterComposer,
+      $$MoveTableTableOrderingComposer,
+      $$MoveTableTableAnnotationComposer,
+      $$MoveTableTableCreateCompanionBuilder,
+      $$MoveTableTableUpdateCompanionBuilder,
+      (MoveRow, $$MoveTableTableReferences),
+      MoveRow,
+      PrefetchHooks Function({bool pokemonMoveTableRefs})
+    >;
+typedef $$PokemonMoveTableTableCreateCompanionBuilder =
+    PokemonMoveTableCompanion Function({
+      required int pokemonId,
+      required int moveId,
+      required String versionGroup,
+      required int versionGroupId,
+      required String learnMethod,
+      required int level,
+      Value<int> rowid,
+    });
+typedef $$PokemonMoveTableTableUpdateCompanionBuilder =
+    PokemonMoveTableCompanion Function({
+      Value<int> pokemonId,
+      Value<int> moveId,
+      Value<String> versionGroup,
+      Value<int> versionGroupId,
+      Value<String> learnMethod,
+      Value<int> level,
+      Value<int> rowid,
+    });
+
+final class $$PokemonMoveTableTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PokemonMoveTableTable, PokemonMoveRow> {
+  $$PokemonMoveTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PokemonTableTable _pokemonIdTable(_$AppDatabase db) =>
+      db.pokemonTable.createAlias(
+        $_aliasNameGenerator(db.pokemonMoveTable.pokemonId, db.pokemonTable.id),
+      );
+
+  $$PokemonTableTableProcessedTableManager get pokemonId {
+    final $_column = $_itemColumn<int>('pokemon_id')!;
+
+    final manager = $$PokemonTableTableTableManager(
+      $_db,
+      $_db.pokemonTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pokemonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MoveTableTable _moveIdTable(_$AppDatabase db) =>
+      db.moveTable.createAlias(
+        $_aliasNameGenerator(db.pokemonMoveTable.moveId, db.moveTable.id),
+      );
+
+  $$MoveTableTableProcessedTableManager get moveId {
+    final $_column = $_itemColumn<int>('move_id')!;
+
+    final manager = $$MoveTableTableTableManager(
+      $_db,
+      $_db.moveTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_moveIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PokemonMoveTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PokemonMoveTableTable> {
+  $$PokemonMoveTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get versionGroup => $composableBuilder(
+    column: $table.versionGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versionGroupId => $composableBuilder(
+    column: $table.versionGroupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get learnMethod => $composableBuilder(
+    column: $table.learnMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PokemonTableTableFilterComposer get pokemonId {
+    final $$PokemonTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MoveTableTableFilterComposer get moveId {
+    final $$MoveTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moveId,
+      referencedTable: $db.moveTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoveTableTableFilterComposer(
+            $db: $db,
+            $table: $db.moveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonMoveTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PokemonMoveTableTable> {
+  $$PokemonMoveTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get versionGroup => $composableBuilder(
+    column: $table.versionGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versionGroupId => $composableBuilder(
+    column: $table.versionGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get learnMethod => $composableBuilder(
+    column: $table.learnMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get level => $composableBuilder(
+    column: $table.level,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PokemonTableTableOrderingComposer get pokemonId {
+    final $$PokemonTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MoveTableTableOrderingComposer get moveId {
+    final $$MoveTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moveId,
+      referencedTable: $db.moveTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoveTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.moveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonMoveTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PokemonMoveTableTable> {
+  $$PokemonMoveTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get versionGroup => $composableBuilder(
+    column: $table.versionGroup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get versionGroupId => $composableBuilder(
+    column: $table.versionGroupId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get learnMethod => $composableBuilder(
+    column: $table.learnMethod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get level =>
+      $composableBuilder(column: $table.level, builder: (column) => column);
+
+  $$PokemonTableTableAnnotationComposer get pokemonId {
+    final $$PokemonTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemonTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MoveTableTableAnnotationComposer get moveId {
+    final $$MoveTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moveId,
+      referencedTable: $db.moveTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoveTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.moveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonMoveTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PokemonMoveTableTable,
+          PokemonMoveRow,
+          $$PokemonMoveTableTableFilterComposer,
+          $$PokemonMoveTableTableOrderingComposer,
+          $$PokemonMoveTableTableAnnotationComposer,
+          $$PokemonMoveTableTableCreateCompanionBuilder,
+          $$PokemonMoveTableTableUpdateCompanionBuilder,
+          (PokemonMoveRow, $$PokemonMoveTableTableReferences),
+          PokemonMoveRow,
+          PrefetchHooks Function({bool pokemonId, bool moveId})
+        > {
+  $$PokemonMoveTableTableTableManager(
+    _$AppDatabase db,
+    $PokemonMoveTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PokemonMoveTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PokemonMoveTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PokemonMoveTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> pokemonId = const Value.absent(),
+                Value<int> moveId = const Value.absent(),
+                Value<String> versionGroup = const Value.absent(),
+                Value<int> versionGroupId = const Value.absent(),
+                Value<String> learnMethod = const Value.absent(),
+                Value<int> level = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonMoveTableCompanion(
+                pokemonId: pokemonId,
+                moveId: moveId,
+                versionGroup: versionGroup,
+                versionGroupId: versionGroupId,
+                learnMethod: learnMethod,
+                level: level,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int pokemonId,
+                required int moveId,
+                required String versionGroup,
+                required int versionGroupId,
+                required String learnMethod,
+                required int level,
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonMoveTableCompanion.insert(
+                pokemonId: pokemonId,
+                moveId: moveId,
+                versionGroup: versionGroup,
+                versionGroupId: versionGroupId,
+                learnMethod: learnMethod,
+                level: level,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PokemonMoveTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonId = false, moveId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pokemonId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.pokemonId,
+                                referencedTable:
+                                    $$PokemonMoveTableTableReferences
+                                        ._pokemonIdTable(db),
+                                referencedColumn:
+                                    $$PokemonMoveTableTableReferences
+                                        ._pokemonIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (moveId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.moveId,
+                                referencedTable:
+                                    $$PokemonMoveTableTableReferences
+                                        ._moveIdTable(db),
+                                referencedColumn:
+                                    $$PokemonMoveTableTableReferences
+                                        ._moveIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PokemonMoveTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PokemonMoveTableTable,
+      PokemonMoveRow,
+      $$PokemonMoveTableTableFilterComposer,
+      $$PokemonMoveTableTableOrderingComposer,
+      $$PokemonMoveTableTableAnnotationComposer,
+      $$PokemonMoveTableTableCreateCompanionBuilder,
+      $$PokemonMoveTableTableUpdateCompanionBuilder,
+      (PokemonMoveRow, $$PokemonMoveTableTableReferences),
+      PokemonMoveRow,
+      PrefetchHooks Function({bool pokemonId, bool moveId})
+    >;
+typedef $$EvolutionNodeTableTableCreateCompanionBuilder =
+    EvolutionNodeTableCompanion Function({
+      Value<int> speciesId,
+      required int chainId,
+      required String name,
+      Value<int?> evolvesFromSpeciesId,
+      Value<String?> trigger,
+      Value<int?> minLevel,
+      Value<String?> item,
+      Value<int?> minHappiness,
+      Value<String?> timeOfDay,
+    });
+typedef $$EvolutionNodeTableTableUpdateCompanionBuilder =
+    EvolutionNodeTableCompanion Function({
+      Value<int> speciesId,
+      Value<int> chainId,
+      Value<String> name,
+      Value<int?> evolvesFromSpeciesId,
+      Value<String?> trigger,
+      Value<int?> minLevel,
+      Value<String?> item,
+      Value<int?> minHappiness,
+      Value<String?> timeOfDay,
+    });
+
+class $$EvolutionNodeTableTableFilterComposer
+    extends Composer<_$AppDatabase, $EvolutionNodeTableTable> {
+  $$EvolutionNodeTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get speciesId => $composableBuilder(
+    column: $table.speciesId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chainId => $composableBuilder(
+    column: $table.chainId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get evolvesFromSpeciesId => $composableBuilder(
+    column: $table.evolvesFromSpeciesId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trigger => $composableBuilder(
+    column: $table.trigger,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minLevel => $composableBuilder(
+    column: $table.minLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minHappiness => $composableBuilder(
+    column: $table.minHappiness,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timeOfDay => $composableBuilder(
+    column: $table.timeOfDay,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EvolutionNodeTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $EvolutionNodeTableTable> {
+  $$EvolutionNodeTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get speciesId => $composableBuilder(
+    column: $table.speciesId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chainId => $composableBuilder(
+    column: $table.chainId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get evolvesFromSpeciesId => $composableBuilder(
+    column: $table.evolvesFromSpeciesId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trigger => $composableBuilder(
+    column: $table.trigger,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minLevel => $composableBuilder(
+    column: $table.minLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minHappiness => $composableBuilder(
+    column: $table.minHappiness,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timeOfDay => $composableBuilder(
+    column: $table.timeOfDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EvolutionNodeTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EvolutionNodeTableTable> {
+  $$EvolutionNodeTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get speciesId =>
+      $composableBuilder(column: $table.speciesId, builder: (column) => column);
+
+  GeneratedColumn<int> get chainId =>
+      $composableBuilder(column: $table.chainId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get evolvesFromSpeciesId => $composableBuilder(
+    column: $table.evolvesFromSpeciesId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get trigger =>
+      $composableBuilder(column: $table.trigger, builder: (column) => column);
+
+  GeneratedColumn<int> get minLevel =>
+      $composableBuilder(column: $table.minLevel, builder: (column) => column);
+
+  GeneratedColumn<String> get item =>
+      $composableBuilder(column: $table.item, builder: (column) => column);
+
+  GeneratedColumn<int> get minHappiness => $composableBuilder(
+    column: $table.minHappiness,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timeOfDay =>
+      $composableBuilder(column: $table.timeOfDay, builder: (column) => column);
+}
+
+class $$EvolutionNodeTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EvolutionNodeTableTable,
+          EvolutionNodeRow,
+          $$EvolutionNodeTableTableFilterComposer,
+          $$EvolutionNodeTableTableOrderingComposer,
+          $$EvolutionNodeTableTableAnnotationComposer,
+          $$EvolutionNodeTableTableCreateCompanionBuilder,
+          $$EvolutionNodeTableTableUpdateCompanionBuilder,
+          (
+            EvolutionNodeRow,
+            BaseReferences<
+              _$AppDatabase,
+              $EvolutionNodeTableTable,
+              EvolutionNodeRow
+            >,
+          ),
+          EvolutionNodeRow,
+          PrefetchHooks Function()
+        > {
+  $$EvolutionNodeTableTableTableManager(
+    _$AppDatabase db,
+    $EvolutionNodeTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EvolutionNodeTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EvolutionNodeTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EvolutionNodeTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> speciesId = const Value.absent(),
+                Value<int> chainId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> evolvesFromSpeciesId = const Value.absent(),
+                Value<String?> trigger = const Value.absent(),
+                Value<int?> minLevel = const Value.absent(),
+                Value<String?> item = const Value.absent(),
+                Value<int?> minHappiness = const Value.absent(),
+                Value<String?> timeOfDay = const Value.absent(),
+              }) => EvolutionNodeTableCompanion(
+                speciesId: speciesId,
+                chainId: chainId,
+                name: name,
+                evolvesFromSpeciesId: evolvesFromSpeciesId,
+                trigger: trigger,
+                minLevel: minLevel,
+                item: item,
+                minHappiness: minHappiness,
+                timeOfDay: timeOfDay,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> speciesId = const Value.absent(),
+                required int chainId,
+                required String name,
+                Value<int?> evolvesFromSpeciesId = const Value.absent(),
+                Value<String?> trigger = const Value.absent(),
+                Value<int?> minLevel = const Value.absent(),
+                Value<String?> item = const Value.absent(),
+                Value<int?> minHappiness = const Value.absent(),
+                Value<String?> timeOfDay = const Value.absent(),
+              }) => EvolutionNodeTableCompanion.insert(
+                speciesId: speciesId,
+                chainId: chainId,
+                name: name,
+                evolvesFromSpeciesId: evolvesFromSpeciesId,
+                trigger: trigger,
+                minLevel: minLevel,
+                item: item,
+                minHappiness: minHappiness,
+                timeOfDay: timeOfDay,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EvolutionNodeTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EvolutionNodeTableTable,
+      EvolutionNodeRow,
+      $$EvolutionNodeTableTableFilterComposer,
+      $$EvolutionNodeTableTableOrderingComposer,
+      $$EvolutionNodeTableTableAnnotationComposer,
+      $$EvolutionNodeTableTableCreateCompanionBuilder,
+      $$EvolutionNodeTableTableUpdateCompanionBuilder,
+      (
+        EvolutionNodeRow,
+        BaseReferences<
+          _$AppDatabase,
+          $EvolutionNodeTableTable,
+          EvolutionNodeRow
+        >,
+      ),
+      EvolutionNodeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TypeEfficacyTableTableCreateCompanionBuilder =
+    TypeEfficacyTableCompanion Function({
+      required int attackingTypeId,
+      required int defendingTypeId,
+      required int factor,
+      Value<int> rowid,
+    });
+typedef $$TypeEfficacyTableTableUpdateCompanionBuilder =
+    TypeEfficacyTableCompanion Function({
+      Value<int> attackingTypeId,
+      Value<int> defendingTypeId,
+      Value<int> factor,
+      Value<int> rowid,
+    });
+
+class $$TypeEfficacyTableTableFilterComposer
+    extends Composer<_$AppDatabase, $TypeEfficacyTableTable> {
+  $$TypeEfficacyTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get attackingTypeId => $composableBuilder(
+    column: $table.attackingTypeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defendingTypeId => $composableBuilder(
+    column: $table.defendingTypeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TypeEfficacyTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $TypeEfficacyTableTable> {
+  $$TypeEfficacyTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get attackingTypeId => $composableBuilder(
+    column: $table.attackingTypeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defendingTypeId => $composableBuilder(
+    column: $table.defendingTypeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get factor => $composableBuilder(
+    column: $table.factor,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TypeEfficacyTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TypeEfficacyTableTable> {
+  $$TypeEfficacyTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get attackingTypeId => $composableBuilder(
+    column: $table.attackingTypeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defendingTypeId => $composableBuilder(
+    column: $table.defendingTypeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get factor =>
+      $composableBuilder(column: $table.factor, builder: (column) => column);
+}
+
+class $$TypeEfficacyTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TypeEfficacyTableTable,
+          TypeEfficacyRow,
+          $$TypeEfficacyTableTableFilterComposer,
+          $$TypeEfficacyTableTableOrderingComposer,
+          $$TypeEfficacyTableTableAnnotationComposer,
+          $$TypeEfficacyTableTableCreateCompanionBuilder,
+          $$TypeEfficacyTableTableUpdateCompanionBuilder,
+          (
+            TypeEfficacyRow,
+            BaseReferences<
+              _$AppDatabase,
+              $TypeEfficacyTableTable,
+              TypeEfficacyRow
+            >,
+          ),
+          TypeEfficacyRow,
+          PrefetchHooks Function()
+        > {
+  $$TypeEfficacyTableTableTableManager(
+    _$AppDatabase db,
+    $TypeEfficacyTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TypeEfficacyTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TypeEfficacyTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TypeEfficacyTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> attackingTypeId = const Value.absent(),
+                Value<int> defendingTypeId = const Value.absent(),
+                Value<int> factor = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TypeEfficacyTableCompanion(
+                attackingTypeId: attackingTypeId,
+                defendingTypeId: defendingTypeId,
+                factor: factor,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int attackingTypeId,
+                required int defendingTypeId,
+                required int factor,
+                Value<int> rowid = const Value.absent(),
+              }) => TypeEfficacyTableCompanion.insert(
+                attackingTypeId: attackingTypeId,
+                defendingTypeId: defendingTypeId,
+                factor: factor,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TypeEfficacyTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TypeEfficacyTableTable,
+      TypeEfficacyRow,
+      $$TypeEfficacyTableTableFilterComposer,
+      $$TypeEfficacyTableTableOrderingComposer,
+      $$TypeEfficacyTableTableAnnotationComposer,
+      $$TypeEfficacyTableTableCreateCompanionBuilder,
+      $$TypeEfficacyTableTableUpdateCompanionBuilder,
+      (
+        TypeEfficacyRow,
+        BaseReferences<_$AppDatabase, $TypeEfficacyTableTable, TypeEfficacyRow>,
+      ),
+      TypeEfficacyRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3037,4 +8369,18 @@ class $AppDatabaseManager {
       $$FavoriteTableTableTableManager(_db, _db.favoriteTable);
   $$SyncMetadataTableTableTableManager get syncMetadataTable =>
       $$SyncMetadataTableTableTableManager(_db, _db.syncMetadataTable);
+  $$PokemonStatTableTableTableManager get pokemonStatTable =>
+      $$PokemonStatTableTableTableManager(_db, _db.pokemonStatTable);
+  $$AbilityTableTableTableManager get abilityTable =>
+      $$AbilityTableTableTableManager(_db, _db.abilityTable);
+  $$PokemonAbilityTableTableTableManager get pokemonAbilityTable =>
+      $$PokemonAbilityTableTableTableManager(_db, _db.pokemonAbilityTable);
+  $$MoveTableTableTableManager get moveTable =>
+      $$MoveTableTableTableManager(_db, _db.moveTable);
+  $$PokemonMoveTableTableTableManager get pokemonMoveTable =>
+      $$PokemonMoveTableTableTableManager(_db, _db.pokemonMoveTable);
+  $$EvolutionNodeTableTableTableManager get evolutionNodeTable =>
+      $$EvolutionNodeTableTableTableManager(_db, _db.evolutionNodeTable);
+  $$TypeEfficacyTableTableTableManager get typeEfficacyTable =>
+      $$TypeEfficacyTableTableTableManager(_db, _db.typeEfficacyTable);
 }

@@ -95,7 +95,7 @@ La presentación necesita un `PokemonRepository` pero no puede importar `Pokemon
 
 ### Modelo de errores
 
-Hay dos niveles. `RemoteException` (en `core/network`) habla de HTTP y GraphQL y no sale de la capa `data`. `Failure` (en `core/error`) es lo que entienden el dominio y la interfaz. El repositorio traduce de uno a otro con un `switch` exhaustivo sobre una clase sellada: si se añade un tipo nuevo de excepción y no se trata, el proyecto no compila.
+Hay dos niveles. `RemoteException` (en `core/network`) habla de HTTP y GraphQL y no sale de la capa `data`. `Failure` (en `core/error`) es lo que entienden el dominio y la interfaz. La función `toFailure` (en `core/error`), que usan los repositorios del catálogo y del detalle, traduce de uno a otro con un `switch` exhaustivo sobre una clase sellada: si se añade un tipo nuevo de excepción y no se trata, el proyecto no compila.
 
 | `RemoteException` | `Failure` |
 | --- | --- |
@@ -120,18 +120,19 @@ lib/
     ui/                        widgets compartidos (EmptyStateView)
     database/                  tablas Drift, AppDatabase y su provider único
     sync/                      estado de la sincronización (SyncStatus)
-    network/                   cliente GraphQL
+    network/                   cliente GraphQL y runQuery (log, timeout, errores)
     connectivity/              monitor de conectividad
-    error/                     tipos de error (Failure)
+    error/                     tipos de error (Failure) y toFailure
   features/
     catalog/
-      domain/                  entidad Pokemon y contrato PokemonRepository
+      domain/                  entidades Pokemon y PokemonDetail, contratos y cálculo de debilidades
       data/
         dto/                   respuestas GraphQL tipadas
         datasources/           fuente remota (GraphQL) y local (Drift)
         mappers/               DTO → tabla → entidad
-        catalog_sync_service   coordinador de la sincronización
-        pokemon_repository_impl  implementación del contrato
+        catalog_sync_service   sync del catálogo por páginas
+        detail_sync_service    sync del detalle bajo demanda
+        pokemon_repository_impl, pokemon_detail_repository_impl
       presentation/
         providers/             estado Riverpod
         screens/               catálogo y detalle
@@ -150,7 +151,7 @@ Se organiza por funcionalidades y no por capas globales para que todo lo del cat
 
 ## Persistencia local
 
-Base SQLite gestionada con Drift, `schemaVersion` 1. Una sola instancia de `AppDatabase` para toda la app, expuesta por `appDatabaseProvider`: Drift notifica los cambios por instancia, así que con dos instancias lo que escribe una no haría re-emitir los `watch()` de la otra.
+Base SQLite gestionada con Drift, `schemaVersion` 2. Una sola instancia de `AppDatabase` para toda la app, expuesta por `appDatabaseProvider`: Drift notifica los cambios por instancia, así que con dos instancias lo que escribe una no haría re-emitir los `watch()` de la otra.
 
 ### Tablas
 
@@ -209,7 +210,65 @@ PK compuesta `(pokemon_id, type_id)`: un Pokémon no puede tener el mismo tipo d
 
 `PRAGMA foreign_keys = ON` se ejecuta en `beforeOpen`: SQLite no aplica las claves foráneas por defecto y la configuración es por conexión, no se guarda en el archivo. Sin esa instrucción la base acepta favoritos de Pokémon inexistentes.
 
-Las tablas de detalle (habilidades, movimientos, evoluciones) y de trivia se añadirán con una migración a `schemaVersion` 2.
+### Modelo de datos v2: el detalle
+
+La versión 2 añade todo lo que necesita la pantalla de detalle. Casi todo cuelga de la fila `pokemon`; la excepción es `evolution_nodes`, que se relaciona por `evolution_chain_id` porque una cadena evolutiva es de la especie, no de un Pokémon concreto.
+
+Columnas nuevas de `pokemon`, todas opcionales o con valor por defecto (las filas que ya existían no tienen esos datos):
+
+| Columna | Tipo | Motivo |
+| --- | --- | --- |
+| `species_id` | INTEGER, nullable | Especie a la que pertenece; es el número de Pokédex nacional, también en las formas |
+| `is_default` | BOOLEAN, default true | Distingue la forma por defecto de las alternativas (Alola, Galar, mega…) |
+| `height_dm`, `weight_hg` | INTEGER, nullable | Altura en decímetros y peso en hectogramos, tal como los da la API |
+| `shiny_url` | TEXT, nullable | Imagen shiny |
+| `evolution_chain_id` | INTEGER, nullable | Cadena evolutiva de su especie |
+| `egg_groups_json`, `games_json` | TEXT, nullable | Listas en JSON |
+
+Tablas nuevas:
+
+| Tabla | Contenido | Clave primaria |
+| --- | --- | --- |
+| `pokemon_stats` | Las 6 estadísticas base de un Pokémon | `(pokemon_id, stat_name)` |
+| `abilities` | Catálogo de habilidades con su efecto resumido | `id` |
+| `pokemon_abilities` | Habilidades de un Pokémon, con `slot` y si es oculta | `(pokemon_id, ability_id)` |
+| `moves` | Catálogo de movimientos | `id` |
+| `pokemon_moves` | Qué movimiento aprende, en qué versión, por qué método y a qué nivel | `(pokemon_id, move_id, version_group, learn_method, level)` |
+| `evolution_nodes` | Una fila por especie: de quién evoluciona y cómo | `species_id` |
+| `type_efficacy` | Factor de daño por cada par tipo atacante / tipo defensor (18 × 18) | `(attacking_type_id, defending_type_id)` |
+
+Criterio: **se normaliza lo que se consulta; lo que solo se muestra puede ir junto.**
+
+- **Movimientos, habilidades y estadísticas van en tablas.** Los movimientos se filtran por versión y método y se ordenan en SQL; habilidades y movimientos son catálogos que comparten muchos Pokémon.
+- **Grupos huevo y juegos van como texto JSON en la fila.** Solo se muestran: nunca se filtran ni se cruzan con otras tablas. Una tabla para cada uno añadiría joins sin ningún beneficio.
+- **Las formas son filas de `pokemon` con `is_default = false`.** En PokeAPI una forma es un Pokémon, con sus tipos y movimientos. El catálogo filtra por `is_default` y no las lista; el detalle sí.
+- **Evoluciones: una fila por especie.** Las ramas (Eevee) salen solas: varias especies con el mismo padre. Se guarda la primera forma de evolucionar de cada especie, el trigger principal.
+- **`type_efficacy` no tiene claves foráneas hacia `types`.** Son reglas del juego, no datos que dependan de qué Pokémon haya en la base, y pueden descargarse antes de que el catálogo haya llenado `types`.
+- **La PK de `pokemon_moves` tiene cinco columnas.** Un Pokémon puede aprender el mismo movimiento en varias versiones, por varios métodos e incluso a dos niveles en la misma versión. Solo la combinación completa es única, y es lo que impide duplicados al repetir el sync.
+- **Altura y peso en las unidades de la API.** Se convierten a metros y kilos al mostrarlos; guardar el dato tal como llega evita errores de redondeo y permite compararlo con PokeAPI.
+
+Índices nuevos y la consulta que acelera cada uno:
+
+| Índice | Columnas | Consulta |
+| --- | --- | --- |
+| `idx_pokemon_species` | `species_id` | Formas de una especie |
+| `idx_pokemon_moves_lookup` | `pokemon_id, version_group, learn_method` | Movimientos de un Pokémon en una versión y con un método; sigue el mismo orden que el filtro (prefijo izquierdo) |
+| `idx_evolution_chain` | `chain_id` | Especies de una cadena evolutiva |
+
+### Migración de la versión 1 a la 2
+
+Quien ya tenía instalada la versión anterior tiene una base en la versión 1 con su catálogo y sus favoritos. Drift compara el `schemaVersion` del código con el guardado en el archivo y, si es mayor, ejecuta `onUpgrade` antes de cualquier consulta. La migración solo añade:
+
+1. Las ocho columnas nuevas de `pokemon` (`ALTER TABLE … ADD COLUMN`).
+2. Las siete tablas nuevas.
+3. Los tres índices nuevos.
+4. `UPDATE pokemon SET species_id = id`: en la v1 todas las filas son formas por defecto, y en ellas el id coincide con el de su especie. Deja los datos viejos coherentes con el modelo nuevo sin pedir nada a la red.
+
+`favorites` no aparece en ninguna instrucción, así que los favoritos sobreviven. El bloque está bajo `if (from < 2)`: la próxima versión añadirá un `if (from < 3)` debajo y quien venga de la 1 pasará por los dos en orden. En una instalación nueva no hay migración: `onCreate` crea directamente el esquema actual.
+
+Comprobado actualizando la app sobre una base v1 con el catálogo completo y un favorito creado a mano: `PRAGMA user_version` pasa a 2, siguen los 1 025 Pokémon y el favorito, ninguna fila queda con `species_id` nulo y existen las tablas e índices nuevos.
+
+Las tablas de la trivia llegarán con su propia migración.
 
 ### Imágenes
 
@@ -307,6 +366,50 @@ La respuesta se convierte en `CatalogPageDto`, que vive en la capa `data` y no l
 
 Una respuesta con `data` y `errors` a la vez se trata como error: no dice qué parte faltó, así que no es confiable para guardar.
 
+### Detalle de un Pokémon
+
+El detalle completo se pide en **una sola petición** por Pokémon (`PokemonDetail`, en `detail_queries.dart`), filtrando por id:
+
+```graphql
+query PokemonDetail($id: Int!) {
+  pokemon(where: {id: {_eq: $id}}) {
+    id name height weight is_default
+    pokemonsprites { sprites }
+    pokemontypes(order_by: {slot: asc}) { slot type { id name } }
+    pokemonstats { base_stat stat { name } }
+    pokemonabilities(order_by: {slot: asc}) {
+      slot is_hidden
+      ability { id name abilityeffecttexts(where: {language_id: {_eq: 9}}) { short_effect } }
+    }
+    pokemonmoves { level move { id name } movelearnmethod { name } versiongroup { id name } }
+    pokemongameindices { version { name } }
+    pokemonspecy {
+      id generation_id evolution_chain_id
+      pokemonegggroups { egggroup { name } }
+      pokemons(order_by: {id: asc}) { id name is_default }
+      evolutionchain {
+        pokemonspecies(order_by: {id: asc}) {
+          id name evolves_from_species_id
+          pokemonevolutions { evolutiontrigger { name } min_level min_happiness time_of_day item { name } }
+        }
+      }
+    }
+  }
+}
+```
+
+- **Una petición y no una por sección.** Pedir estadísticas, habilidades, movimientos y evoluciones por separado multiplicaría el gasto del límite y obligaría a guardar partes que podrían quedar desincronizadas entre sí. Una sola respuesta se guarda en una sola transacción.
+- **`where` y no `pokemon_by_pk`.** Es la misma forma que usa el catálogo y devuelve una lista: si el id no existe llega vacía, y el DTO lo trata como dato inválido.
+- **`language_id: 9`** es el inglés; el efecto de las habilidades en español falta en muchas.
+- **Imagen.** El DTO elige el artwork oficial y, si falta, el sprite normal, así la base ya guarda la mejor imagen disponible.
+- **Validación.** Exactamente 6 estadísticas y 1 o 2 tipos. Si algo no cumple, no se guarda nada.
+
+La tabla de eficacia de tipos va en otra query (`TypeEfficacy`, 324 filas) porque no depende del Pokémon: es la misma para todos.
+
+La respuesta de un Pokémon con muchos movimientos pesa cientos de KB (Pikachu: unos 200 KB y 1 189 movimientos). Se convierte en objetos con `Isolate.run`, fuera del hilo de la interfaz, para no congelar una animación.
+
+Toda petición sale por `runQuery` (`core/network`), que pone el log, el timeout y la traducción de errores en un único sitio.
+
 ### Caché del cliente
 
 El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si el cliente GraphQL también cacheara habría dos copias de los datos y dos fuentes de verdad.
@@ -314,12 +417,17 @@ El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si e
 ## Estrategia de sincronización
 
 - **Dirección:** unidireccional, de PokeAPI a la base local.
-- **Carga inicial:** el listado completo del catálogo en segundo plano, por páginas de 200. Los datos del detalle se pedirán bajo demanda.
-- **Vigencia:** 24 horas desde el último sync completo. El catálogo de PokeAPI casi no cambia y el límite es de 100 peticiones por hora, así que volver a descargarlo en cada arranque gasta cuota sin traer datos nuevos. Un sync fallido o incompleto no cuenta como vigente.
+- **Carga inicial:** el listado completo del catálogo en segundo plano, por páginas de 200.
+- **Detalle bajo demanda:** el detalle de un Pokémon se pide la primera vez que se abre, se guarda y desde entonces está disponible sin conexión. Descargarlo con el catálogo serían cientos de miles de filas (solo los movimientos de Pikachu son más de mil) y cientos de peticiones contra un límite de 100 por hora. La pantalla de detalle también lee solo de la base.
+- **Eficacia de tipos:** se descarga una sola vez, la primera vez que hace falta. Las reglas del juego no cambian.
+- **Recursos:** cada cosa sincronizable tiene su fila en `sync_metadata`: `catalog`, `pokemon:<id>` para cada detalle y `type_efficacy`.
+- **Vigencia:** 24 horas por recurso, desde su último sync completo. El catálogo de PokeAPI casi no cambia y el límite es de 100 peticiones por hora, así que volver a descargarlo en cada arranque gasta cuota sin traer datos nuevos. Un sync fallido o incompleto no cuenta como vigente.
 - **Disparadores:** al arrancar, al recuperar la conexión, y de forma manual con «Reintentar» o deslizando la lista hacia abajo. Solo los manuales fuerzan el sync ignorando la vigencia.
 - **Identificación y duplicados:** la PK es el id de PokeAPI y las escrituras son upsert (`ON CONFLICT DO UPDATE`), nunca `INSERT OR REPLACE`, que borra la fila y dispararía las claves foráneas de los favoritos. Los vínculos de tipos se borran y reinsertan por Pokémon. El sync es idempotente: repetirlo deja el mismo resultado.
 - **Interrupciones:** cada página se guarda junto con su progreso (`next_offset`) en un solo batch, que es una transacción: o están los dos en disco o ninguno. Si el sync se corta, el siguiente continúa desde `next_offset`. Si la app muere mientras sincroniza, el `syncing` que quedó en disco se marca como `failed` al arrancar.
-- **Concurrencia:** single-flight. Si ya hay un sync en curso, una segunda llamada recibe el mismo `Future` y no lanza otro.
+- **Concurrencia:** single-flight por recurso. Si ya hay un sync en curso, una segunda llamada recibe el mismo `Future` y no lanza otro. En el detalle hay un `Future` por clave: Pikachu y Charizard pueden descargarse a la vez, pero nunca dos veces Pikachu.
+- **Atomicidad del detalle:** todo el detalle y su fila `pokemon:<id>` de `sync_metadata` se guardan en un solo batch. Las tablas propias del Pokémon (tipos, estadísticas, habilidades, movimientos) se borran y reinsertan; los catálogos compartidos (`abilities`, `moves`, `types`) solo se actualizan con upsert. Si la descarga falla, el detalle anterior se conserva.
+- **El catálogo no pisa el detalle:** el upsert del catálogo solo escribe sus columnas, así que volver a sincronizarlo no borra altura, peso ni lo demás de un detalle ya descargado.
 - **Datos del usuario:** el sync no escribe en `favorites`. Lo comprueba una prueba.
 
 ```mermaid
@@ -348,6 +456,16 @@ Estados en `sync_metadata`:
 | `failed` | El último sync se cortó; `next_offset` dice dónde seguir |
 
 Las propiedades están cubiertas en `test/features/catalog/data/catalog_sync_service_test.dart`: sync completo, sin duplicados tras tres syncs, reanudación tras un fallo, llamadas simultáneas, favoritos intactos, vigencia y limpieza del `syncing` huérfano.
+
+Las del detalle están en `test/features/catalog/data/pokemon_detail_repository_test.dart`: sin duplicados tras dos syncs forzados, lectura desde la base, una sola petición con dos aperturas simultáneas, vigencia, conservación ante un fallo, formas fuera del catálogo, favoritos intactos y movimientos filtrados en SQL.
+
+### Decisiones del detalle
+
+- **Debilidades y resistencias se calculan, no se descargan.** Para cada tipo atacante se multiplican los factores contra cada tipo del Pokémon. Charizard (fuego / volador) contra roca: ×2 por fuego y ×2 por volador, ×4. Contra tierra: ×2 por fuego y ×0 por volador, ×0. Es una función pura del dominio (`defensiveMultipliers`), sin Flutter ni base de datos.
+- **Se calculan al leer, no al guardar.** La base guarda los hechos (tipos del Pokémon y tabla de eficacia). Si la regla cambiara no habría que reescribir ningún dato.
+- **Porcentaje de las estadísticas respecto a 255**, el máximo de una estadística base en los juegos.
+- **El número que se muestra es el de la especie.** En una forma alternativa (Raichu de Alola tiene id 10100) el número de Pokédex nacional sigue siendo 26.
+- **Los movimientos se leen aparte.** Son cientos o miles de filas y la pantalla solo muestra los de una versión y un método: se filtran y ordenan en SQL con `idx_pokemon_moves_lookup`, no en Dart.
 
 La decisión de usar la base local como única fuente de verdad está en [ADR-001](docs/adr/001-base-local-fuente-de-verdad.md).
 

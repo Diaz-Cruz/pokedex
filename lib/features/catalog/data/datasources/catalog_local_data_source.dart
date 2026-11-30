@@ -22,18 +22,20 @@ class CatalogLocalDataSource {
   Stream<List<CatalogEntryRow>> watchCatalog() {
     final query =
         _db.select(_db.pokemonTable).join([
-          leftOuterJoin(
-            _db.pokemonTypeTable,
-            _db.pokemonTypeTable.pokemonId.equalsExp(_db.pokemonTable.id),
-          ),
-          leftOuterJoin(
-            _db.typeTable,
-            _db.typeTable.id.equalsExp(_db.pokemonTypeTable.typeId),
-          ),
-        ])..orderBy([
-          OrderingTerm.asc(_db.pokemonTable.id),
-          OrderingTerm.asc(_db.pokemonTypeTable.slot),
-        ]);
+            leftOuterJoin(
+              _db.pokemonTypeTable,
+              _db.pokemonTypeTable.pokemonId.equalsExp(_db.pokemonTable.id),
+            ),
+            leftOuterJoin(
+              _db.typeTable,
+              _db.typeTable.id.equalsExp(_db.pokemonTypeTable.typeId),
+            ),
+          ])
+          ..where(_db.pokemonTable.isDefault.equals(true))
+          ..orderBy([
+            OrderingTerm.asc(_db.pokemonTable.id),
+            OrderingTerm.asc(_db.pokemonTypeTable.slot),
+          ]);
 
     return query.watch().map(_groupByPokemon);
   }

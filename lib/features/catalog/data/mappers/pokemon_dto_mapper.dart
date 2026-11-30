@@ -14,6 +14,8 @@ extension PokemonDtoMapper on PokemonDto {
     generationId: Value(generationId),
     baseStatTotal: Value(baseStatTotal),
     spriteUrl: Value(officialArtworkUrl(id)),
+    speciesId: Value(id),
+    isDefault: const Value(true),
     updatedAt: Value(now),
   );
 
