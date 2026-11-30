@@ -14,6 +14,8 @@ La app muestra el catálogo de Pokémon en una lista: imagen, número (`#025`), 
 | --- | --- | --- | --- |
 | <img src="docs/capturas/catalogo.png" width="200"> | <img src="docs/capturas/indicador-sin-conexion.png" width="200"> | <img src="docs/capturas/sin-conexion.png" width="200"> | <img src="docs/capturas/indicador-sincronizando.png" width="200"> |
 
+Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle. Favoritos, Trivia, Ajustes y el detalle son todavía pantallas provisionales.
+
 En lo alto de todas las pantallas hay un indicador con el estado de la conexión, de cuándo son los datos y si se está sincronizando.
 
 La pantalla no toma decisiones: recibe un `CatalogViewState` ya calculado y lo traduce a widgets con un `switch` exhaustivo. La lista usa `ListView.builder`, que construye solo las filas visibles. Cada fila tiene una sola etiqueta de accesibilidad ("Número 25, Pikachu, tipo Electric") y los chips de tipo llevan siempre el nombre, no solo el color.
@@ -58,6 +60,35 @@ flowchart LR
 
 Ninguna flecha va de PokeAPI a la pantalla sin pasar por SQLite.
 
+### Navegación
+
+La navegación es declarativa, con `go_router`: todas las pantallas están en un mapa de rutas con direcciones, en `lib/app/router.dart`. Para ir a una pantalla se va a su dirección (`context.go('/favorites')`); la pantalla visible es una función de la dirección actual.
+
+```mermaid
+flowchart TD
+    A[MaterialApp.router<br>builder: indicador global] --> B[AppShell<br>NavigationBar · StatefulShellRoute]
+    B --> C[/catalog<br>Catálogo/]
+    B --> D[/favorites<br>Favoritos/]
+    B --> E[/trivia<br>Trivia/]
+    B --> F[/settings<br>Ajustes/]
+    C --> G[pokemon/:id<br>Detalle]
+    D --> H[pokemon/:id<br>Detalle]
+```
+
+- **Shell.** `AppShell` no es una pantalla de contenido: dibuja la barra inferior y coloca encima la pestaña activa.
+- **Una pila por pestaña.** Cada pestaña es una rama de `StatefulShellRoute.indexedStack` con su propia pila, y sus pantallas siguen vivas aunque no se vean. Al cambiar de pestaña y volver se conserva la pantalla abierta y la posición de scroll. Tocar la pestaña activa vuelve a su pantalla inicial.
+- **El detalle cuelga de dos ramas.** Se llega a él desde el catálogo y desde favoritos. Si colgara solo del catálogo, tocar un favorito sacaría al usuario de su pestaña. La misma pantalla se declara en `/catalog/pokemon/:id` y en `/favorites/pokemon/:id`.
+- **El detalle recibe el id, no el objeto.** Leerá sus datos de la base observando ese id, igual que el catálogo. Pasar el `Pokemon` por la ruta mostraría una copia que no se actualiza con el sync.
+- **Direcciones inválidas.** El `:id` llega como texto y se valida con `int.tryParse`; `/catalog/pokemon/abc` o una dirección fuera del mapa muestran una pantalla de "no existe", sin excepción.
+- **El router vive en un provider.** `GoRouter` guarda el estado de la navegación. Creado dentro de un `build`, cada reconstrucción de la app (por ejemplo, al cambiar la conexión) crearía uno nuevo y devolvería al usuario al catálogo. `routerProvider` no es `autoDispose`: hay uno solo para toda la vida de la app.
+- **La fila no sabe a dónde navega.** `PokemonTile` recibe `onTap` desde fuera, porque la misma fila irá a una dirección distinta según la pestaña que la use.
+
+Favoritos, Trivia y Ajustes son por ahora pantallas provisionales con un estado vacío explicativo (`EmptyStateView`, en `core/ui`, el mismo que usa el catálogo). Ajustes alojará las herramientas de la demostración: el simulador de API caída y el inspector de la base.
+
+| Paquete | Rol | Por qué este | Alternativa descartada |
+| --- | --- | --- | --- |
+| `go_router` | Navegación declarativa por rutas | Lo mantiene el equipo de Flutter; `StatefulShellRoute` resuelve pestañas con pila propia en pocas líneas; rutas con parámetros (`/pokemon/:id`) | `Navigator.push` con un `IndexedStack` a mano: sin mapa de rutas y con la pila de cada pestaña gestionada manualmente |
+
 ### Raíz de composición
 
 La presentación necesita un `PokemonRepository` pero no puede importar `PokemonRepositoryImpl`, que vive en `data`. Por eso declara `pokemonRepositoryProvider` sin implementación (lanza un error si nadie lo configura) y `main.dart` lo sobrescribe con la implementación real. `main.dart` es el único archivo que importa `data` y `presentation` a la vez. En las pruebas el mismo provider se sobrescribe con un repositorio falso.
@@ -82,8 +113,11 @@ Los fallos no llevan texto: el mensaje que ve el usuario lo decide la presentaci
 ```
 lib/
   main.dart                    ProviderScope + runApp
-  app/                         MaterialApp, tema, indicador de conectividad
+  app/                         MaterialApp.router, tema, indicador de conectividad
+    router.dart                mapa de rutas
+    app_shell.dart             barra inferior con las cuatro pestañas
   core/
+    ui/                        widgets compartidos (EmptyStateView)
     database/                  tablas Drift, AppDatabase y su provider único
     sync/                      estado de la sincronización (SyncStatus)
     network/                   cliente GraphQL
@@ -100,15 +134,19 @@ lib/
         pokemon_repository_impl  implementación del contrato
       presentation/
         providers/             estado Riverpod
-        screens/               pantallas
+        screens/               catálogo y detalle
         widgets/               widgets del catálogo
+    favorites/                 domain, data, presentation (pantalla provisional)
+    trivia/                    domain, data, presentation (pantalla provisional)
+    settings/                  domain, data, presentation (pantalla provisional)
 test/
+  app/                         pruebas del indicador y de la navegación
   core/database/               pruebas del esquema
 ```
 
 Qué va en `core/` y qué va en `features/`: si algo solo lo usa el catálogo, vive en `features/catalog`; si lo usan dos funcionalidades o la app entera, vive en `core`. `core/` no guarda lógica propia de una funcionalidad.
 
-Se organiza por funcionalidades y no por capas globales para que todo lo del catálogo esté en una sola carpeta. Favoritos y trivia serán carpetas hermanas que no tocan a las demás.
+Se organiza por funcionalidades y no por capas globales para que todo lo del catálogo esté en una sola carpeta. Favoritos, trivia y ajustes son carpetas hermanas que no tocan a las demás. El detalle vive dentro de `features/catalog` porque comparte entidad y fuente de datos con el catálogo. El router vive en `app/` por la misma razón que el indicador: conoce pantallas de varias funcionalidades, y `app/` es la capa que las compone.
 
 ## Persistencia local
 
@@ -343,7 +381,7 @@ Bajar a "Sin conexión" exige 2 segundos seguidos sin salida; volver a "En líne
 
 ### Indicador global
 
-El indicador se coloca en `MaterialApp.builder`, que envuelve al `Navigator`: toda pantalla se dibuja debajo de él, ninguna tiene que incluirlo y ninguna puede olvidarlo. Cada estado tiene icono y texto, no solo color, y una etiqueta de accesibilidad completa con `liveRegion` para que el lector de pantalla anuncie los cambios. La sincronización se muestra con una barra de 2 px dentro del indicador, sin bloquear nada.
+El indicador se coloca en el `builder` de `MaterialApp.router`, que envuelve al `Router` entero, con el shell y todas las pestañas dentro: toda pantalla, presente o futura, se dibuja debajo de él, ninguna tiene que incluirlo y ninguna puede olvidarlo. Al pasar de una pantalla a cinco no cambió ni una línea del indicador. Cada estado tiene icono y texto, no solo color, y una etiqueta de accesibilidad completa con `liveRegion` para que el lector de pantalla anuncie los cambios. La sincronización se muestra con una barra de 2 px dentro del indicador, sin bloquear nada.
 
 ### Reconexión automática
 

@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/connectivity/network_status.dart';
 import '../core/connectivity/network_status_controller.dart';
 import '../features/catalog/presentation/providers/catalog_providers.dart';
-import '../features/catalog/presentation/screens/catalog_screen.dart';
 import 'connectivity_banner/connectivity_banner.dart';
+import 'router.dart';
 
 class PokedexApp extends ConsumerStatefulWidget {
   const PokedexApp({super.key});
@@ -50,7 +50,7 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
         letterSpacing: 1,
       ),
     );
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Pokédex',
       theme: ThemeData(colorSchemeSeed: seed, appBarTheme: appBarTheme),
       darkTheme: ThemeData(
@@ -58,6 +58,7 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
         brightness: Brightness.dark,
         appBarTheme: appBarTheme,
       ),
+      routerConfig: ref.watch(routerProvider),
       builder: (context, child) => Column(
         children: [
           const ConnectivityBanner(),
@@ -70,7 +71,6 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
           ),
         ],
       ),
-      home: const CatalogScreen(),
     );
   }
 }
