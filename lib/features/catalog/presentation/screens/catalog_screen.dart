@@ -30,8 +30,15 @@ class CatalogScreen extends ConsumerWidget {
         ),
         CatalogData(:final items) => RefreshIndicator(
           onRefresh: retry,
-          child: ListView.builder(
+          child: GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(12),
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              mainAxisExtent: MediaQuery.textScalerOf(context).scale(124),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+            ),
             itemCount: items.length,
             itemBuilder: (context, index) => PokemonTile(pokemon: items[index]),
           ),

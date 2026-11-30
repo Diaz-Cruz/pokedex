@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/pokemon.dart';
 import '../format/pokemon_format.dart';
+import '../format/type_colors.dart';
 import 'pokemon_image.dart';
 import 'type_chip.dart';
 
@@ -15,36 +16,71 @@ class PokemonTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final name = formatApiName(pokemon.name);
     final types = pokemon.types.map(formatApiName).join(' y ');
+    final background = pokemon.types.isEmpty
+        ? Colors.grey
+        : typeColors[pokemon.types.first] ?? Colors.grey;
+    final foreground =
+        ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
 
     return Semantics(
       label: 'Número ${pokemon.id}, $name, tipo $types',
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
           children: [
-            PokemonImage(url: pokemon.imageUrl),
-            const SizedBox(width: 16),
-            Expanded(
+            Positioned(
+              right: -12,
+              bottom: -12,
+              child: Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.25),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              right: 4,
+              bottom: 4,
+              child: PokemonImage(url: pokemon.imageUrl, size: 76),
+            ),
+            Positioned(
+              top: 10,
+              right: 12,
+              child: Text(
+                formatDexNumber(pokemon.id),
+                style: textTheme.labelMedium?.copyWith(
+                  color: foreground.withValues(alpha: 0.6),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 26, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    formatDexNumber(pokemon.id),
-                    style: textTheme.labelMedium,
-                  ),
-                  Text(
                     name,
-                    style: textTheme.titleMedium,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.bold,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [for (final t in pokemon.types) TypeChip(t)],
-                  ),
+                  const SizedBox(height: 6),
+                  for (final t in pokemon.types)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: TypeChip(t, color: foreground),
+                    ),
                 ],
               ),
             ),

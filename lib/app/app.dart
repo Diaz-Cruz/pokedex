@@ -39,10 +39,25 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
     });
 
     const seed = Color(0xFFE3350D);
+    const appBarTheme = AppBarTheme(
+      backgroundColor: seed,
+      foregroundColor: Colors.white,
+      centerTitle: true,
+      titleTextStyle: TextStyle(
+        color: Colors.white,
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1,
+      ),
+    );
     return MaterialApp(
       title: 'Pokédex',
-      theme: ThemeData(colorSchemeSeed: seed),
-      darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark),
+      theme: ThemeData(colorSchemeSeed: seed, appBarTheme: appBarTheme),
+      darkTheme: ThemeData(
+        colorSchemeSeed: seed,
+        brightness: Brightness.dark,
+        appBarTheme: appBarTheme,
+      ),
       builder: (context, child) => Column(
         children: [
           const ConnectivityBanner(),
