@@ -14,7 +14,7 @@ La app muestra el catálogo de Pokémon en una lista: imagen, número (`#025`), 
 | --- | --- | --- | --- |
 | <img src="docs/capturas/catalogo.png" width="200"> | <img src="docs/capturas/indicador-sin-conexion.png" width="200"> | <img src="docs/capturas/sin-conexion.png" width="200"> | <img src="docs/capturas/indicador-sincronizando.png" width="200"> |
 
-Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle completo: estadísticas, habilidades, evoluciones, debilidades, movimientos, formas, shiny, favorito y una tarjeta para compartir. Favoritos, Trivia y Ajustes son todavía pantallas provisionales.
+Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle completo: estadísticas, habilidades, evoluciones, debilidades, movimientos, formas, shiny, favorito y una tarjeta para compartir. El catálogo se puede buscar por nombre, filtrar por tipo y generación y ordenar, todo sin conexión, y recuerda esas elecciones entre sesiones. Favoritos tiene su propia pestaña. Trivia y Ajustes son todavía pantallas provisionales.
 
 En lo alto de todas las pantallas hay un indicador con el estado de la conexión, de cuándo son los datos y si se está sincronizando.
 
@@ -118,6 +118,7 @@ lib/
     app_shell.dart             barra inferior con las cuatro pestañas
   core/
     ui/                        widgets compartidos (EmptyStateView)
+    storage/                   almacén clave–valor para preferencias (KeyValueStore)
     database/                  tablas Drift, AppDatabase y su provider único
     sync/                      estado de la sincronización (SyncStatus)
     network/                   cliente GraphQL, runQuery y convención de URL de sprites
@@ -134,13 +135,13 @@ lib/
         detail_sync_service    sync del detalle bajo demanda
         pokemon_repository_impl, pokemon_detail_repository_impl
       presentation/
-        providers/             estado Riverpod
+        providers/             estado Riverpod, consulta del catálogo con debounce
         format/                texto para mostrar: nombres, estadísticas, triggers, etapas
         navigation/            ruta del detalle dentro de la pestaña actual
         screens/               catálogo y detalle
-        widgets/               tarjeta del catálogo, imagen, chip de tipo, Pokémon Card
+        widgets/               tarjeta y cuadrícula, imagen, chip de tipo, Pokémon Card
           detail/              una sección del detalle por archivo
-    favorites/                 repositorio y fuente local de favoritos, botón de favorito (pantalla provisional)
+    favorites/                 repositorio y fuente local de favoritos, pantalla y botón de favorito
     trivia/                    domain, data, presentation (pantalla provisional)
     settings/                  domain, data, presentation (pantalla provisional)
 test/
@@ -257,6 +258,42 @@ Criterio: **se normaliza lo que se consulta; lo que solo se muestra puede ir jun
 | `idx_pokemon_species` | `species_id` | Formas de una especie |
 | `idx_pokemon_moves_lookup` | `pokemon_id, version_group, learn_method` | Movimientos de un Pokémon en una versión y con un método; sigue el mismo orden que el filtro (prefijo izquierdo) |
 | `idx_evolution_chain` | `chain_id` | Especies de una cadena evolutiva |
+
+### Índices del catálogo
+
+Qué índice usa cada operación de búsqueda, filtro y orden:
+
+| Operación | Índice | Nota |
+| --- | --- | --- |
+| Filtro por tipo | `idx_pokemon_types_type` | La subconsulta busca por `type_id`: prefijo izquierdo exacto |
+| Filtro por generación | `idx_pokemon_generation` | |
+| Orden por nombre | `idx_pokemon_name` | |
+| Orden por total de estadísticas | `idx_pokemon_bst` | Por esto la columna se guardó precalculada |
+| Búsqueda `LIKE '%texto%'` | Ninguno | Un comodín al inicio impide usar un índice. Con unas 1 025 filas, recorrer la tabla tarda del orden de un milisegundo. Es una decisión consciente |
+
+Salida de `EXPLAIN QUERY PLAN` para cada consulta (la primera línea es la que importa: cómo se accede a `pokemon`):
+
+```
+-- filtro por tipo: WHERE pokemon.id IN (SELECT … WHERE types.name = 'fire')
+SEARCH pokemon USING INTEGER PRIMARY KEY (rowid=?)
+LIST SUBQUERY 1
+SEARCH types USING COVERING INDEX sqlite_autoindex_types_1 (name=?)
+SEARCH pokemon_types USING INDEX idx_pokemon_types_type (type_id=?)
+
+-- filtro por generación: WHERE pokemon.generation_id = 1
+SEARCH pokemon USING INDEX idx_pokemon_generation (generation_id=?)
+
+-- orden por total: ORDER BY pokemon.base_stat_total DESC, pokemon.id
+SCAN pokemon USING INDEX idx_pokemon_bst
+
+-- orden por nombre: ORDER BY pokemon.name
+SCAN pokemon USING INDEX idx_pokemon_name
+
+-- búsqueda: WHERE pokemon.name LIKE '%char%'
+SCAN pokemon
+```
+
+En todas, los tipos de cada Pokémon se traen después con `SEARCH pokemon_types USING INDEX sqlite_autoindex_pokemon_types_1 (pokemon_id=?)`, el índice de su clave primaria.
 
 ### Migración de la versión 1 a la 2
 
@@ -580,9 +617,68 @@ Las imágenes de evoluciones y formas no llevan `heroTag`, a propósito: dos Her
 | --- | --- | --- | --- |
 | `share_plus` | Abrir la hoja de compartir del sistema con texto o una imagen | Plugin oficial de la comunidad Flutter (flutter.dev/plus), Android e iOS con la misma API | Escribir el canal nativo a mano: dos implementaciones para algo resuelto |
 
+### Búsqueda, filtros y orden
+
+| Catálogo con filtros | Sin resultados | Favoritos |
+| --- | --- | --- |
+| <img src="docs/capturas/catalogo-filtros.png" width="220"> | <img src="docs/capturas/catalogo-sin-resultados.png" width="220"> | <img src="docs/capturas/favoritos.png" width="220"> |
+
+| Qué | Requisito |
+| --- | --- |
+| Búsqueda por nombre con debounce de 400 ms | RF-CAT-03 |
+| Filtro por tipo y por generación | RF-FIL-01 |
+| Orden por número, nombre y total de estadísticas | RF-FIL-03 |
+| Búsqueda, filtros y orden conservados al cerrar la app | RF-FIL-04, PA-04 |
+| Todo sobre la base local; aviso si el catálogo está incompleto | RF-FIL-05, OF-06, PA-05 |
+| Consultas indexadas y documentadas | RNF-REN-02 |
+| Pantalla de favoritos, sin conexión | RF-FAV-02, RF-FAV-03, OF-07, PA-06 |
+| Un favorito se refleja en catálogo y detalle sin recargar | RF-FAV-04 |
+
+**La consulta es un dato.** Búsqueda, tipo, generación y orden son cuatro decisiones del usuario. En lugar de repartirlas por la pantalla, se agrupan en un solo objeto inmutable del dominio, `CatalogQuery`:
+
+1. La pantalla llama al controlador: «el usuario eligió tipo fuego».
+2. El controlador crea una `CatalogQuery` nueva, la guarda en el teléfono y la publica.
+3. El provider del catálogo observa la consulta y pide al repositorio `watchCatalog(query)`.
+4. La fuente local la traduce a SQL (`WHERE`, `ORDER BY`) y devuelve un stream.
+
+La interfaz no filtra listas en Dart: filtrar y ordenar es trabajo de la base, que lo hace con índices y solo trae lo que se va a mostrar. Como el resultado es un stream, si el sync trae Pokémon nuevos mientras hay un filtro activo, la lista filtrada se actualiza sola. Y guardar ese único objeto es guardar búsqueda, filtros y orden de una vez.
+
+**Debounce de 400 ms.** Sin él, escribir «pika» dispararía cuatro consultas (`p`, `pi`, `pik`, `pika`), tres de ellas inútiles. Cada tecla arranca un temporizador de 400 ms y cancela el anterior; solo el último llega a cumplirse. 400 ms está dentro del rango de 300 a 500 que pide el requisito: suficiente para no consultar a mitad de palabra y corto para que se sienta inmediato. Vive en el controlador, no en el widget, y una prueba con tiempo simulado lo comprueba al milisegundo: a 399 ms no hay búsqueda, a 401 sí. Los demás filtros se aplican al instante: tocar un chip no es teclear.
+
+**Lo que escribe el usuario se normaliza.** Los nombres de la API van en minúsculas, sin acentos y con guiones (`mr-mime`). «Mr. Mime» se convierte en `mr-mime` antes de buscar. Quitar todo lo que no sea letra, número o guion elimina además `%` y `_`, que en `LIKE` son comodines: buscar «%» no devuelve todo el catálogo.
+
+**El filtro de tipo es una subconsulta.** El join trae una fila por cada tipo de cada Pokémon. Un `WHERE types.name = 'fire'` directo dejaría a Charizard solo con su fila de «fire» y perdería «flying». Con la subconsulta la condición es «su id está entre los que tienen ese tipo», y conserva todos sus tipos. Hay una prueba que lo demuestra.
+
+**Dos vacíos distintos.** La lista puede salir vacía aunque haya 1 025 Pokémon guardados, porque ninguno coincide. La pantalla distingue:
+
+- No hay nada en la base → el estado vacío de siempre, con «Reintentar».
+- Hay datos pero el filtro no encuentra nada → «Ningún Pokémon guardado coincide…», con «Limpiar filtros».
+
+Lo decide el conteo total de la base, no la lista filtrada. «Limpiar» quita búsqueda y filtros pero conserva el orden elegido.
+
+**Catálogo parcial.** Si hay menos Pokémon locales que el total remoto que guardó el sync, la lista lleva el aviso «Catálogo incompleto: 400 de 1025 Pokémon guardados. La búsqueda y los filtros usan solo lo descargado». Si el total remoto no se conoce (el primer sync nunca respondió), es parcial hasta que un sync termine. Además los filtros solo ofrecen las generaciones y tipos que existen en la base.
+
+**Preferencias entre sesiones.** La consulta se guarda como JSON en `shared_preferences`, detrás de una interfaz propia (`KeyValueStore`): el paquete habla con el sistema operativo y en las pruebas se sustituye por un mapa en memoria. Al arrancar se lee antes de mostrar la lista, así que aparece ya filtrada como se dejó; el campo de búsqueda queda desactivado ese instante para no escribir sobre la consulta guardada. Una preferencia corrupta no rompe el arranque: se empieza con la consulta vacía.
+
+| Paquete | Rol | Por qué este | Alternativa descartada |
+| --- | --- | --- | --- |
+| `shared_preferences` | Guardar preferencias pequeñas (la consulta del catálogo) entre sesiones | Paquete oficial de Flutter para pares clave–valor; sin migraciones de esquema | Una tabla `settings` en Drift: obligaría a otra migración por guardar una sola cadena |
+
+Criterio: datos estructurados que se consultan → Drift; preferencias sueltas del usuario → clave–valor. Los filtros no se cruzan con nada: solo se leen al abrir y se escriben al cambiar.
+
+### Favoritos
+
+La pestaña Favoritos lista los Pokémon marcados, el más reciente primero, con la misma tarjeta del catálogo. Si no hay ninguno, explica cómo marcarlos y ofrece ir al catálogo.
+
+- **Reactiva en las dos direcciones.** La lista observa la tabla `favorites`. Marcar o quitar un favorito en el detalle actualiza la lista y el corazón de la tarjeta del catálogo sin que nadie los recargue.
+- **Sin conexión.** La lista, los nombres y los tipos salen de la base. Un favorito se marca desde su detalle, así que ese detalle ya está descargado y también se abre sin red.
+- **Navega dentro de su pestaña.** Tocar un favorito abre `/favorites/pokemon/<id>`, no la ruta del catálogo.
+- **El corazón de la tarjeta** va junto al número y la etiqueta de accesibilidad termina en «favorito»: no depende del color.
+
 ### Decisiones de alcance
 
 - **«Acceso a regiones o juegos» (RF-DET-10)** se resuelve con la lista de juegos en los que aparece el Pokémon. El mapa ilustrado de regiones (RF-COM-07) es un requisito recomendado y no se implementa: exige ilustraciones y datos de localización que no aportan a lo que evalúa el proyecto, que es el funcionamiento sin conexión.
+- **Filtros por región o habilidad (RF-FIL-02)**: requisito recomendado, no implementado. Las habilidades llegan con el detalle, que se descarga bajo demanda: un filtro por habilidad solo encontraría los Pokémon ya abiertos y daría una respuesta engañosa. Las regiones no están en el modelo local. Añadirlo sería una subconsulta más en `watchCatalog`, igual que la de tipo.
 - **Estadísticas en barras y no en radar.** El enunciado acepta las dos. Las barras se leen mejor en un teléfono, no necesitan dependencias y cada una lleva su número al lado.
 - **Los efectos de las habilidades están en inglés.** PokeAPI no tiene el texto en español para muchas habilidades.
 

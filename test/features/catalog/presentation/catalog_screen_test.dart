@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/error/failure.dart';
+import 'package:pokedex/core/storage/key_value_store.dart';
 import 'package:pokedex/features/catalog/domain/pokemon.dart';
 import 'package:pokedex/features/catalog/presentation/providers/catalog_providers.dart';
 import 'package:pokedex/features/catalog/presentation/screens/catalog_screen.dart';
+import 'package:pokedex/features/favorites/presentation/providers/favorites_providers.dart';
+
+import '../../../helpers/in_memory_store.dart';
 
 class FakeRefreshController extends CatalogRefreshController {
   int calls = 0;
@@ -18,6 +22,11 @@ Widget harness(CatalogViewState state, FakeRefreshController refresh) {
     overrides: [
       catalogViewStateProvider.overrideWithValue(state),
       catalogRefreshProvider.overrideWith(() => refresh),
+      // Lo que necesita la barra de búsqueda y filtros, sin base ni disco.
+      keyValueStoreProvider.overrideWithValue(InMemoryStore()),
+      catalogTypesProvider.overrideWith((ref) => Stream.value(const ['fire'])),
+      catalogGenerationsProvider.overrideWith((ref) => Stream.value(const [1])),
+      favoriteIdsProvider.overrideWith((ref) => Stream.value(const {25})),
     ],
     child: const MaterialApp(home: CatalogScreen()),
   );
@@ -70,5 +79,76 @@ void main() {
 
     expect(find.text('PokeAPI no devolvió ningún Pokémon.'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('sin resultados: mensaje propio y Limpiar filtros', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(const CatalogNoResults(), FakeRefreshController()),
+    );
+    await tester.pump();
+
+    expect(find.textContaining('Ningún Pokémon guardado'), findsOneWidget);
+    expect(find.text('Limpiar filtros'), findsOneWidget);
+    // No es el estado vacío del catálogo.
+    expect(find.text('Reintentar'), findsNothing);
+  });
+
+  testWidgets('catálogo parcial: aviso con los dos números', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        const CatalogData(
+          [pikachu],
+          isSyncing: false,
+          partial: (local: 400, remote: 1025),
+        ),
+        FakeRefreshController(),
+      ),
+    );
+
+    expect(
+      find.text('Catálogo incompleto: 400 de 1025 Pokémon guardados.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('un favorito lleva corazón y se anuncia como favorito', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      harness(
+        const CatalogData([pikachu], isSyncing: false),
+        FakeRefreshController(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Pikachu.*favorito')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('elegir un tipo: el chip dice el valor y aparece Limpiar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(
+        const CatalogData([pikachu], isSyncing: false),
+        FakeRefreshController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Limpiar'), findsNothing);
+
+    await tester.tap(find.text('Tipo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fire'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tipo'), findsNothing);
+    expect(find.text('Fire'), findsOneWidget);
+    expect(find.text('Limpiar'), findsOneWidget);
   });
 }

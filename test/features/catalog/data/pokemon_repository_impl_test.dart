@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/core/error/failure.dart';
+import 'package:pokedex/features/catalog/domain/catalog_query.dart';
 import 'package:pokedex/features/catalog/data/catalog_sync_service.dart';
 import 'package:pokedex/features/catalog/data/datasources/catalog_local_data_source.dart';
 import 'package:pokedex/features/catalog/data/dto/catalog_page_dto.dart';
@@ -39,7 +40,7 @@ void main() {
 
   test('watchCatalog agrupa los tipos y los ordena por slot', () async {
     await repo.refresh();
-    final catalog = await repo.watchCatalog().first;
+    final catalog = await repo.watchCatalog(const CatalogQuery()).first;
 
     expect(catalog.map((p) => p.id), [1, 6]);
     expect(catalog.last.types, ['fire', 'flying']);

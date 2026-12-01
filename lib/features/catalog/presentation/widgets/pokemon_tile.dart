@@ -7,9 +7,15 @@ import 'pokemon_image.dart';
 import 'type_chip.dart';
 
 class PokemonTile extends StatelessWidget {
-  const PokemonTile({super.key, required this.pokemon, this.onTap});
+  const PokemonTile({
+    super.key,
+    required this.pokemon,
+    this.isFavorite = false,
+    this.onTap,
+  });
 
   final Pokemon pokemon;
+  final bool isFavorite;
   final VoidCallback? onTap;
 
   @override
@@ -33,7 +39,9 @@ class PokemonTile extends StatelessWidget {
         onTap: onTap,
         child: Semantics(
           button: onTap != null,
-          label: 'Número ${pokemon.id}, $name, tipo $types',
+          label:
+              'Número ${pokemon.id}, $name, tipo $types'
+              '${isFavorite ? ', favorito' : ''}',
           excludeSemantics: true,
           child: Stack(
             children: [
@@ -61,12 +69,21 @@ class PokemonTile extends StatelessWidget {
               Positioned(
                 top: 10,
                 right: 12,
-                child: Text(
-                  formatDexNumber(pokemon.id),
-                  style: textTheme.labelMedium?.copyWith(
-                    color: foreground.withValues(alpha: 0.6),
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isFavorite) ...[
+                      Icon(Icons.favorite, size: 16, color: foreground),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      formatDexNumber(pokemon.id),
+                      style: textTheme.labelMedium?.copyWith(
+                        color: foreground.withValues(alpha: 0.6),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Padding(

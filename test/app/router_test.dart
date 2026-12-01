@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/app/router.dart';
+import 'package:pokedex/core/storage/key_value_store.dart';
 import 'package:pokedex/features/catalog/domain/pokemon.dart';
 import 'package:pokedex/features/catalog/domain/pokemon_detail.dart';
 import 'package:pokedex/features/catalog/domain/pokemon_detail_repository.dart';
@@ -11,6 +12,8 @@ import 'package:pokedex/features/catalog/presentation/providers/catalog_provider
 import 'package:pokedex/features/catalog/presentation/providers/detail_providers.dart';
 import 'package:pokedex/features/favorites/domain/favorites_repository.dart';
 import 'package:pokedex/features/favorites/presentation/providers/favorites_providers.dart';
+
+import '../helpers/in_memory_store.dart';
 
 const pikachu = Pokemon(id: 25, name: 'pikachu', types: ['electric']);
 
@@ -61,6 +64,12 @@ class FakeFavoritesRepository implements FavoritesRepository {
   Stream<bool> watchIsFavorite(int pokemonId) => Stream.value(false);
 
   @override
+  Stream<List<Pokemon>> watchFavorites() => Stream.value(const []);
+
+  @override
+  Stream<Set<int>> watchFavoriteIds() => Stream.value(const {});
+
+  @override
   Future<void> toggle(int pokemonId) async {}
 }
 
@@ -76,6 +85,9 @@ Future<void> pumpApp(WidgetTester tester) async {
       ),
       pokemonDetailRepositoryProvider.overrideWithValue(details),
       favoritesRepositoryProvider.overrideWithValue(FakeFavoritesRepository()),
+      keyValueStoreProvider.overrideWithValue(InMemoryStore()),
+      catalogTypesProvider.overrideWith((ref) => Stream.value(const [])),
+      catalogGenerationsProvider.overrideWith((ref) => Stream.value(const [])),
     ],
   );
   addTearDown(container.dispose);

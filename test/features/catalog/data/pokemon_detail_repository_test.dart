@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/database/app_database.dart';
 import 'package:pokedex/core/error/failure.dart';
+import 'package:pokedex/features/catalog/domain/catalog_query.dart';
 import 'package:pokedex/features/catalog/data/datasources/catalog_local_data_source.dart';
 import 'package:pokedex/features/catalog/data/datasources/detail_local_data_source.dart';
 import 'package:pokedex/features/catalog/data/detail_sync_service.dart';
@@ -105,7 +106,9 @@ void main() {
     );
     await repo.refreshDetail(25);
 
-    final catalog = await CatalogLocalDataSource(db).watchCatalog().first;
+    final catalog = await CatalogLocalDataSource(
+      db,
+    ).watchCatalog(const CatalogQuery()).first;
     expect(catalog.map((e) => e.pokemon.id), [25]);
     // La forma sí está en la tabla.
     expect(await count(db.pokemonTable), 2);

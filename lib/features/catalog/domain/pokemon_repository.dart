@@ -1,8 +1,16 @@
+import 'catalog_query.dart';
 import 'catalog_sync_info.dart';
 import 'pokemon.dart';
 
 abstract interface class PokemonRepository {
-  Stream<List<Pokemon>> watchCatalog();
+  Stream<List<Pokemon>> watchCatalog(CatalogQuery query);
+
+  // Opciones de los filtros: solo lo que existe en la base.
+  Stream<List<String>> watchTypes();
+  Stream<List<int>> watchGenerations();
+
+  // Cuántos Pokémon hay guardados, sin filtros.
+  Stream<int> watchLocalCount();
 
   Stream<CatalogSyncInfo> watchSyncInfo();
 

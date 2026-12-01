@@ -4,10 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/sync/sync_status.dart';
+import '../../domain/catalog_query.dart';
 import '../dto/catalog_page_dto.dart';
 import '../mappers/pokemon_dto_mapper.dart';
+import 'search_term.dart';
 
 typedef CatalogEntryRow = ({PokemonRow pokemon, List<String> types});
+
+// El join trae una fila por cada tipo de cada Pokémon: se agrupan por id,
+// conservando el orden en que llegan.
+List<CatalogEntryRow> groupByPokemon(AppDatabase db, List<TypedResult> rows) {
+  final byId = <int, CatalogEntryRow>{};
+  for (final row in rows) {
+    final pokemon = row.readTable(db.pokemonTable);
+    final type = row.readTableOrNull(db.typeTable);
+    final entry = byId.putIfAbsent(
+      pokemon.id,
+      () => (pokemon: pokemon, types: <String>[]),
+    );
+    if (type != null) entry.types.add(type.name);
+  }
+  return byId.values.toList();
+}
 
 class CatalogLocalDataSource {
   CatalogLocalDataSource(this._db);
@@ -19,39 +37,80 @@ class CatalogLocalDataSource {
     _db.syncMetadataTable,
   )..where((m) => m.resourceKey.equals(catalogKey))).getSingleOrNull();
 
-  Stream<List<CatalogEntryRow>> watchCatalog() {
-    final query =
-        _db.select(_db.pokemonTable).join([
-            leftOuterJoin(
-              _db.pokemonTypeTable,
-              _db.pokemonTypeTable.pokemonId.equalsExp(_db.pokemonTable.id),
-            ),
-            leftOuterJoin(
-              _db.typeTable,
-              _db.typeTable.id.equalsExp(_db.pokemonTypeTable.typeId),
-            ),
-          ])
-          ..where(_db.pokemonTable.isDefault.equals(true))
-          ..orderBy([
-            OrderingTerm.asc(_db.pokemonTable.id),
-            OrderingTerm.asc(_db.pokemonTypeTable.slot),
-          ]);
+  // La consulta del usuario se traduce a WHERE y ORDER BY. Cada filtro
+  // ausente simplemente no añade condición.
+  Stream<List<CatalogEntryRow>> watchCatalog(CatalogQuery q) {
+    final p = _db.pokemonTable;
+    final pt = _db.pokemonTypeTable;
+    final t = _db.typeTable;
 
-    return query.watch().map(_groupByPokemon);
+    final query = _db.select(p).join([
+      leftOuterJoin(pt, pt.pokemonId.equalsExp(p.id)),
+      leftOuterJoin(t, t.id.equalsExp(pt.typeId)),
+    ]);
+
+    Expression<bool> where = p.isDefault.equals(true);
+
+    final term = normalizeSearch(q.search);
+    if (term.isNotEmpty) where = where & p.name.like('%$term%');
+
+    final type = q.type;
+    if (type != null) {
+      // Subconsulta y no un WHERE sobre el join: así el Pokémon conserva
+      // todos sus tipos, no solo la fila del tipo filtrado.
+      final withType =
+          _db.selectOnly(pt).join([innerJoin(t, t.id.equalsExp(pt.typeId))])
+            ..addColumns([pt.pokemonId])
+            ..where(t.name.equals(type));
+      where = where & p.id.isInQuery(withType);
+    }
+
+    final generation = q.generation;
+    if (generation != null) {
+      where = where & p.generationId.equals(generation);
+    }
+
+    query
+      ..where(where)
+      ..orderBy([
+        ...switch (q.sort) {
+          CatalogSort.number => [OrderingTerm.asc(p.id)],
+          CatalogSort.name => [OrderingTerm.asc(p.name)],
+          // De mayor a menor; en caso de empate, por número.
+          CatalogSort.statTotal => [
+            OrderingTerm.desc(p.baseStatTotal),
+            OrderingTerm.asc(p.id),
+          ],
+        },
+        OrderingTerm.asc(pt.slot),
+      ]);
+
+    return query.watch().map((rows) => groupByPokemon(_db, rows));
   }
 
-  List<CatalogEntryRow> _groupByPokemon(List<TypedResult> rows) {
-    final byId = <int, CatalogEntryRow>{};
-    for (final row in rows) {
-      final pokemon = row.readTable(_db.pokemonTable);
-      final type = row.readTableOrNull(_db.typeTable);
-      final entry = byId.putIfAbsent(
-        pokemon.id,
-        () => (pokemon: pokemon, types: <String>[]),
-      );
-      if (type != null) entry.types.add(type.name);
-    }
-    return byId.values.toList();
+  Stream<List<String>> watchTypes() =>
+      (_db.select(_db.typeTable)..orderBy([(t) => OrderingTerm.asc(t.name)]))
+          .watch()
+          .map((rows) => [for (final r in rows) r.name]);
+
+  Stream<List<int>> watchGenerations() {
+    final p = _db.pokemonTable;
+    final query = _db.selectOnly(p, distinct: true)
+      ..addColumns([p.generationId])
+      ..where(p.isDefault.equals(true) & p.generationId.isNotNull())
+      ..orderBy([OrderingTerm.asc(p.generationId)]);
+    return query.watch().map(
+      (rows) => [for (final r in rows) r.read(p.generationId)!],
+    );
+  }
+
+  Stream<int> watchLocalCount() {
+    final p = _db.pokemonTable;
+    final count = p.id.count();
+    final query = _db.selectOnly(p)
+      ..addColumns([count])
+      ..where(p.isDefault.equals(true));
+    return query.watchSingle().map((row) => row.read(count) ?? 0);
   }
 
   Stream<SyncMetadataRow?> watchMeta() => (_db.select(

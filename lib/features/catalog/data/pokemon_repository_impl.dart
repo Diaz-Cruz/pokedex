@@ -1,5 +1,6 @@
 import '../../../core/error/failure_mapper.dart';
 import '../../../core/sync/sync_status.dart';
+import '../domain/catalog_query.dart';
 import '../domain/catalog_sync_info.dart';
 import '../domain/pokemon.dart';
 import '../domain/pokemon_repository.dart';
@@ -14,9 +15,18 @@ class PokemonRepositoryImpl implements PokemonRepository {
   final CatalogSyncService _sync;
 
   @override
-  Stream<List<Pokemon>> watchCatalog() => _local.watchCatalog().map(
-    (rows) => [for (final row in rows) row.toEntity()],
-  );
+  Stream<List<Pokemon>> watchCatalog(CatalogQuery query) => _local
+      .watchCatalog(query)
+      .map((rows) => [for (final row in rows) row.toEntity()]);
+
+  @override
+  Stream<List<String>> watchTypes() => _local.watchTypes();
+
+  @override
+  Stream<List<int>> watchGenerations() => _local.watchGenerations();
+
+  @override
+  Stream<int> watchLocalCount() => _local.watchLocalCount();
 
   @override
   Stream<CatalogSyncInfo> watchSyncInfo() => _local.watchMeta().map(
