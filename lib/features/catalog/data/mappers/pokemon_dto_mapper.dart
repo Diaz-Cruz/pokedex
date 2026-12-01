@@ -1,11 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/network/sprite_urls.dart';
 import '../dto/catalog_page_dto.dart';
-
-String officialArtworkUrl(int id) =>
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/'
-    'sprites/pokemon/other/official-artwork/$id.png';
 
 extension PokemonDtoMapper on PokemonDto {
   PokemonTableCompanion toCompanion(DateTime now) => PokemonTableCompanion(

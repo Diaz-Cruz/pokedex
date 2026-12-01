@@ -2,13 +2,30 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class PokemonImage extends StatelessWidget {
-  const PokemonImage({super.key, required this.url, this.size = 56});
+  const PokemonImage({
+    super.key,
+    required this.url,
+    this.size = 56,
+    this.heroTag,
+    this.semanticLabel,
+  });
 
   final String? url;
   final double size;
+  final Object? heroTag;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
+    final image = _buildImage(context);
+    final labelled = semanticLabel == null
+        ? image
+        : Semantics(image: true, label: semanticLabel, child: image);
+    final tag = heroTag;
+    return tag == null ? labelled : Hero(tag: tag, child: labelled);
+  }
+
+  Widget _buildImage(BuildContext context) {
     final url = this.url;
     if (url == null) return _Fallback(size: size);
 

@@ -14,7 +14,7 @@ La app muestra el catálogo de Pokémon en una lista: imagen, número (`#025`), 
 | --- | --- | --- | --- |
 | <img src="docs/capturas/catalogo.png" width="200"> | <img src="docs/capturas/indicador-sin-conexion.png" width="200"> | <img src="docs/capturas/sin-conexion.png" width="200"> | <img src="docs/capturas/indicador-sincronizando.png" width="200"> |
 
-Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle. Favoritos, Trivia, Ajustes y el detalle son todavía pantallas provisionales.
+Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle completo: estadísticas, habilidades, evoluciones, debilidades, movimientos, formas, shiny, favorito y una tarjeta para compartir. Favoritos, Trivia y Ajustes son todavía pantallas provisionales.
 
 En lo alto de todas las pantallas hay un indicador con el estado de la conexión, de cuándo son los datos y si se está sincronizando.
 
@@ -120,7 +120,7 @@ lib/
     ui/                        widgets compartidos (EmptyStateView)
     database/                  tablas Drift, AppDatabase y su provider único
     sync/                      estado de la sincronización (SyncStatus)
-    network/                   cliente GraphQL y runQuery (log, timeout, errores)
+    network/                   cliente GraphQL, runQuery y convención de URL de sprites
     connectivity/              monitor de conectividad
     error/                     tipos de error (Failure) y toFailure
   features/
@@ -135,9 +135,12 @@ lib/
         pokemon_repository_impl, pokemon_detail_repository_impl
       presentation/
         providers/             estado Riverpod
+        format/                texto para mostrar: nombres, estadísticas, triggers, etapas
+        navigation/            ruta del detalle dentro de la pestaña actual
         screens/               catálogo y detalle
-        widgets/               widgets del catálogo
-    favorites/                 domain, data, presentation (pantalla provisional)
+        widgets/               tarjeta del catálogo, imagen, chip de tipo, Pokémon Card
+          detail/              una sección del detalle por archivo
+    favorites/                 repositorio y fuente local de favoritos, botón de favorito (pantalla provisional)
     trivia/                    domain, data, presentation (pantalla provisional)
     settings/                  domain, data, presentation (pantalla provisional)
 test/
@@ -509,10 +512,95 @@ Al pasar de "Sin conexión" a "En línea" se lanza un sync sin forzar. Si el úl
 
 El estado "Servicio no disponible" (hay Internet pero la API no responde), que requiere una comprobación de PokeAPI por eventos y no por temporizador, y el mecanismo para simular la API caída.
 
+## Funcionalidades implementadas
+
+### Detalle del Pokémon
+
+| Cabecera | Estadísticas y habilidades | Evoluciones con ramas |
+| --- | --- | --- |
+| <img src="docs/capturas/detalle-cabecera.png" width="220"> | <img src="docs/capturas/detalle-estadisticas.png" width="220"> | <img src="docs/capturas/detalle-evoluciones.png" width="220"> |
+
+| Debilidades y resistencias | Movimientos | Pokémon Card |
+| --- | --- | --- |
+| <img src="docs/capturas/detalle-debilidades.png" width="220"> | <img src="docs/capturas/detalle-movimientos.png" width="220"> | <img src="docs/capturas/detalle-pokemon-card.png" width="220"> |
+
+| Sección de la pantalla | Requisito |
+| --- | --- |
+| Cabecera: artwork (con sprite de respaldo), número nacional, uno o dos tipos | RF-DET-01 |
+| Estadísticas en barras, con valor, porcentaje y total | RF-DET-02 |
+| Habilidades con indicador «Oculta» y efecto de 150 caracteres como máximo | RF-DET-03 |
+| Evoluciones con ramas y su trigger, o «No evoluciona» | RF-DET-04 |
+| Movimientos por versión y método, ordenables, en lista virtualizada | RF-DET-05 |
+| Debilidades, resistencias e inmunidades (×4 a ×0) | RF-DET-06 |
+| Peso, altura y grupos huevo | RF-DET-07 |
+| Selector de formas que cambia imagen, tipos y movimientos | RF-DET-08 |
+| Botón shiny cuando existe la imagen | RF-DET-09 |
+| Favorito animado, compartir y juegos en los que aparece | RF-DET-10, RF-COM-03 |
+| Pokémon Card compartida como imagen | RF-COM-01 |
+| Animación Hero de la imagen entre catálogo y detalle | RF-COM-02 |
+
+**Cómo está armada.** La pantalla es un `CustomScrollView`. Las secciones fijas van en `SliverToBoxAdapter` y los movimientos en un `SliverList.builder`, que construye solo las filas visibles: todo se desplaza como una sola página y una lista de cientos de movimientos no se construye entera. Además la consulta ya filtra por versión y método en SQL, así que solo llega lo que se va a ver.
+
+**Cada sección recibe datos, no los busca.** Solo la pantalla observa el provider del detalle; cada sección (`StatsSection`, `AbilitiesSection`, `EvolutionSection`, `MatchupsSection`, `MetadataSection`) recibe por constructor lo que dibuja. Se prueban pasándoles una entidad, sin red ni base.
+
+**Estado de la app y estado efímero.**
+
+| Estado | Ejemplo | Dónde vive |
+| --- | --- | --- |
+| De la app: viene de la base o lo comparten varias pantallas | El detalle, los movimientos, si es favorito | Providers |
+| Efímero: solo le importa a un widget y puede perderse al salir | Si se ve el shiny, qué versión y qué método están elegidos | El `State` del widget |
+
+El filtro de movimientos elegido es efímero; su resultado es un provider que observa la base. El parámetro de ese provider es un record, que tiene igualdad por valor: la misma consulta es siempre el mismo provider.
+
+**Tres estados, como el catálogo.** Sin datos y sin error: la imagen y un indicador de carga. Sin datos y con error: mensaje con «Reintentar». Con datos: la pantalla completa, aunque el último intento haya fallado. Con datos locales nunca se muestra la pantalla de error. Al final de la pantalla se indica que los datos están guardados en el teléfono y de cuándo son.
+
+**Formas.** Una forma es otro Pokémon, con su id, tipos y movimientos. El selector no cambia datos dentro de la pantalla: reemplaza la ruta por la del id de la forma (`context.replace`, para que Atrás vuelva al catálogo y no a la forma anterior). La ruta del detalle lleva una `ValueKey` con el id: sin ella, al reemplazar la ruta Flutter reutilizaría el mismo `State`, `initState` no volvería a ejecutarse y el detalle de la forma nunca se pediría. Una prueba de navegación lo cubre.
+
+**Evoluciones.** La base guarda la cadena como una lista plana donde cada especie dice de quién evoluciona. Para dibujarla se agrupa por etapa (cuántos pasos la separan de la raíz); cada etapa es una fila. Las ramas salen solas: las ocho evoluciones de Eevee apuntan todas a Eevee y caen en la misma etapa. Bajo cada especie va su trigger principal: nivel, objeto, intercambio, amistad y hora del día.
+
+**Movimientos.** Por defecto se muestra el método «Nivel» en la versión más reciente **que tenga movimientos por nivel**. La última versión de PokeAPI puede traer solo movimientos de otro método, y abrir la sección vacía por defecto no sirve. Filtro por método (Nivel, MT, Tutor, Huevo) y orden por nivel o nombre.
+
+**Favoritos.** El botón vive en el detalle y la tabla `favorites` tiene ya sus tres capas en `features/favorites`.
+
+- El icono cambia porque la base emitió, no porque se tocó: el toggle escribe, `watchIsFavorite` emite y el icono se redibuja. Si la escritura falla, el icono no cambia y sale un aviso.
+- El toggle es una transacción que borra y, si no había nada que borrar, inserta. La pregunta y la acción van en un solo paso, así dos toques muy seguidos no insertan dos veces.
+- No toca la red: funciona igual sin conexión.
+- Cada toggle registra cuánto tardó (`[favoritos] toggle #6 en 54 ms`). En el emulador, en modo depuración, se midieron entre 54 y 137 ms, por debajo de los 150 ms exigidos.
+
+**Pokémon Card.** La tarjeta se muestra en una hoja inferior dentro de un `RepaintBoundary` con una `GlobalKey`. Al compartir se toma su objeto de render, se rasteriza con `toImage` a triple resolución, se codifica como PNG y se entrega a la hoja de compartir del sistema. La vista previa no es un adorno: para fotografiar un widget tiene que estar dibujado y con su imagen cargada. No necesita conexión.
+
+**Animación Hero.** La imagen de la tarjeta del catálogo y la de la cabecera comparten `heroTag`. Hacen falta dos cosas más:
+
+- Un `HeroController` en cada rama del router: cada pestaña tiene su propio navegador y el que crea `MaterialApp` solo vigila el principal.
+- Que la imagen exista en el detalle desde el primer frame. El detalle llega de la base de forma asíncrona, así que la cabecera dibuja ya la imagen (por la convención de URL del artwork oficial) mientras lo demás carga. Sin eso el vuelo no tendría destino.
+
+Las imágenes de evoluciones y formas no llevan `heroTag`, a propósito: dos Hero con el mismo tag en una pantalla es un error.
+
+| Paquete | Rol | Por qué este | Alternativa descartada |
+| --- | --- | --- | --- |
+| `share_plus` | Abrir la hoja de compartir del sistema con texto o una imagen | Plugin oficial de la comunidad Flutter (flutter.dev/plus), Android e iOS con la misma API | Escribir el canal nativo a mano: dos implementaciones para algo resuelto |
+
+### Decisiones de alcance
+
+- **«Acceso a regiones o juegos» (RF-DET-10)** se resuelve con la lista de juegos en los que aparece el Pokémon. El mapa ilustrado de regiones (RF-COM-07) es un requisito recomendado y no se implementa: exige ilustraciones y datos de localización que no aportan a lo que evalúa el proyecto, que es el funcionamiento sin conexión.
+- **Estadísticas en barras y no en radar.** El enunciado acepta las dos. Las barras se leen mejor en un teléfono, no necesitan dependencias y cada una lleva su número al lado.
+- **Los efectos de las habilidades están en inglés.** PokeAPI no tiene el texto en español para muchas habilidades.
+
+### Accesibilidad del detalle
+
+- Cada título de sección es un encabezado semántico: el lector de pantalla puede saltar de sección en sección.
+- Cada estadística se lee como una sola frase («Ataque: 55, 22 por ciento»), no como tres elementos sueltos.
+- Cada especie de la cadena evolutiva se anuncia con su nombre, su trigger y si es la actual; la actual se marca con borde grueso, no solo con color.
+- Los grupos de debilidades dicen su multiplicador en texto («Débil (×2)»), además del color de los chips. «Oculta» lleva texto e icono.
+- El botón de favorito dice la acción («Agregar a favoritos») y distingue el estado por la forma del icono (relleno o contorno), no por el color.
+- Con «quitar animaciones» activado en el sistema, el cambio del corazón es instantáneo.
+- Sin anchos fijos en las filas de estadísticas ni en los filtros: con el texto ampliado, el contenido se reparte o se desplaza en lugar de cortarse.
+
 ## Limitaciones conocidas
 
 - **Nombres especiales.** El nombre se formatea capitalizando las palabras separadas por guiones, así que `nidoran-f` sale como "Nidoran F" y `mr-mime` como "Mr Mime", sin el símbolo ni el punto.
 - **Tipos en inglés.** Se muestran con el nombre que da la API ("Electric"). La traducción llegará con la internacionalización.
+- **Habilidades, movimientos y juegos en inglés.** Se muestran con el nombre de la API; el efecto de las habilidades no existe en español para muchas de ellas.
 - **Caché de imágenes.** La gestiona `cached_network_image` con su propio límite y su propia limpieza; la app todavía no controla qué se guarda ni cuánto.
 - **Timeout.** Deja de esperar la respuesta pero no cancela la petición HTTP.
 

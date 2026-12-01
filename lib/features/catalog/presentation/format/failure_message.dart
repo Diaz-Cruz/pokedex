@@ -12,3 +12,8 @@ String failureMessage(Failure? failure) => switch (failure) {
   UnexpectedFailure() => 'Ocurrió un error inesperado.',
   null => 'No se pudo cargar el catálogo.',
 };
+
+String detailFailureMessage(Failure failure) => failure is NetworkFailure
+    ? 'Este Pokémon todavía no está guardado en el teléfono y no hay conexión. '
+          'Conéctate y pulsa Reintentar.'
+    : failureMessage(failure);

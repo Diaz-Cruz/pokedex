@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,14 +9,36 @@ import 'package:pokedex/features/catalog/domain/pokemon_detail.dart';
 import 'package:pokedex/features/catalog/domain/pokemon_detail_repository.dart';
 import 'package:pokedex/features/catalog/presentation/providers/catalog_providers.dart';
 import 'package:pokedex/features/catalog/presentation/providers/detail_providers.dart';
+import 'package:pokedex/features/favorites/domain/favorites_repository.dart';
+import 'package:pokedex/features/favorites/presentation/providers/favorites_providers.dart';
 
 const pikachu = Pokemon(id: 25, name: 'pikachu', types: ['electric']);
-const detailText = 'Descargando el detalle…';
 
-// El detalle nunca llega: la navegación se prueba sin red ni base.
-class PendingDetailRepository implements PokemonDetailRepository {
+// Sin imagen ni evoluciones: la navegación se prueba sin red ni base.
+const pikachuDetail = PokemonDetail(
+  id: 25,
+  speciesId: 25,
+  name: 'pikachu',
+  types: ['electric'],
+  imageUrl: null,
+  shinyImageUrl: null,
+  heightDm: 4,
+  weightHg: 60,
+  stats: [PokemonStat('hp', 35)],
+  abilities: [],
+  eggGroups: [],
+  games: [],
+  evolution: [],
+  forms: [],
+  matchups: {},
+  lastSyncedAt: null,
+);
+
+class FakeDetailRepository implements PokemonDetailRepository {
+  final refreshed = <int>[];
+
   @override
-  Stream<PokemonDetail?> watchDetail(int id) => Stream.value(null);
+  Stream<PokemonDetail?> watchDetail(int id) => Stream.value(pikachuDetail);
 
   @override
   Stream<List<PokemonMove>> watchMoves(
@@ -28,20 +52,30 @@ class PendingDetailRepository implements PokemonDetailRepository {
   Stream<List<String>> watchVersionGroups(int id) => Stream.value(const []);
 
   @override
-  Future<void> refreshDetail(int id, {bool force = false}) async {}
+  Future<void> refreshDetail(int id, {bool force = false}) async =>
+      refreshed.add(id);
+}
+
+class FakeFavoritesRepository implements FavoritesRepository {
+  @override
+  Stream<bool> watchIsFavorite(int pokemonId) => Stream.value(false);
+
+  @override
+  Future<void> toggle(int pokemonId) async {}
 }
 
 late ProviderContainer container;
+late FakeDetailRepository details;
 
 Future<void> pumpApp(WidgetTester tester) async {
+  details = FakeDetailRepository();
   container = ProviderContainer(
     overrides: [
       catalogViewStateProvider.overrideWithValue(
         const CatalogData([pikachu], isSyncing: false),
       ),
-      pokemonDetailRepositoryProvider.overrideWithValue(
-        PendingDetailRepository(),
-      ),
+      pokemonDetailRepositoryProvider.overrideWithValue(details),
+      favoritesRepositoryProvider.overrideWithValue(FakeFavoritesRepository()),
     ],
   );
   addTearDown(container.dispose);
@@ -59,10 +93,12 @@ void main() {
 
     await tester.tap(find.text('Pikachu'));
     await tester.pumpAndSettle();
-    expect(find.text(detailText), findsOneWidget);
+    expect(find.text('Estadísticas'), findsOneWidget);
+    expect(find.byTooltip('Agregar a favoritos'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.text('Estadísticas'), findsNothing);
     expect(find.text('Pikachu'), findsOneWidget);
   });
 
@@ -73,13 +109,15 @@ void main() {
     await tester.tap(find.text('Pikachu'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.favorite_outline));
+    // El corazón del detalle usa el mismo icono que la pestaña: se busca
+    // por texto, que aún es único porque Favoritos no se ha construido.
+    await tester.tap(find.text('Favoritos'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Aún no tienes favoritos'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.list_alt_outlined));
     await tester.pumpAndSettle();
-    expect(find.text(detailText), findsOneWidget);
+    expect(find.text('Estadísticas'), findsOneWidget);
   });
 
   testWidgets('una dirección mal formada no rompe la app', (tester) async {
@@ -89,5 +127,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Esta pantalla no existe.'), findsOneWidget);
+  });
+
+  testWidgets('cambiar de forma pide el detalle del id nuevo', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Pikachu'));
+    await tester.pumpAndSettle();
+    expect(details.refreshed, [25]);
+
+    unawaited(
+      container.read(routerProvider).replace<void>('/catalog/pokemon/10080'),
+    );
+    await tester.pumpAndSettle();
+    expect(details.refreshed, [25, 10080]);
+
+    // Se reemplazó el detalle: Atrás vuelve al catálogo, no a la otra forma.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Estadísticas'), findsNothing);
   });
 }

@@ -52,7 +52,11 @@ class PokemonTile extends StatelessWidget {
               Positioned(
                 right: 4,
                 bottom: 4,
-                child: PokemonImage(url: pokemon.imageUrl, size: 76),
+                child: PokemonImage(
+                  url: pokemon.imageUrl,
+                  size: 76,
+                  heroTag: 'pokemon-image-${pokemon.id}',
+                ),
               ),
               Positioned(
                 top: 10,

@@ -39,3 +39,29 @@ final detailRefreshProvider = NotifierProvider.autoDispose
     .family<DetailRefreshController, Failure?, int>(
       DetailRefreshController.new,
     );
+
+typedef MovesQuery = ({
+  int pokemonId,
+  String versionGroup,
+  String method,
+  bool orderByLevel,
+});
+
+final versionGroupsProvider = StreamProvider.autoDispose
+    .family<List<String>, int>(
+      (ref, id) =>
+          ref.watch(pokemonDetailRepositoryProvider).watchVersionGroups(id),
+    );
+
+// El record tiene igualdad por valor: la misma consulta es el mismo provider.
+final movesProvider = StreamProvider.autoDispose
+    .family<List<PokemonMove>, MovesQuery>(
+      (ref, q) => ref
+          .watch(pokemonDetailRepositoryProvider)
+          .watchMoves(
+            q.pokemonId,
+            versionGroup: q.versionGroup,
+            method: q.method,
+            orderByLevel: q.orderByLevel,
+          ),
+    );

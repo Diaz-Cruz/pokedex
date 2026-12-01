@@ -16,7 +16,9 @@ GoRoute _detailRoute() => GoRoute(
     final id = int.tryParse(state.pathParameters['id'] ?? '');
     return id == null
         ? const _NotFoundScreen()
-        : PokemonDetailScreen(pokemonId: id);
+        // La key hace que cambiar de id (selector de formas) cree un State
+        // nuevo: así se vuelve a pedir el detalle y se reinician los filtros.
+        : PokemonDetailScreen(key: ValueKey(id), pokemonId: id);
   },
 );
 
@@ -31,6 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             AppShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
+            observers: [HeroController()],
             routes: [
               GoRoute(
                 path: '/catalog',
@@ -40,6 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            observers: [HeroController()],
             routes: [
               GoRoute(
                 path: '/favorites',
