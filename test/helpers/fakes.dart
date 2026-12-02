@@ -8,6 +8,8 @@ class FakeRemote implements CatalogRemoteDataSource {
   final List<PokemonDto> all;
   final requestedOffsets = <int>[];
   int? failAtOffset;
+  // Fallos que se lanzan, uno por petición, antes de volver a responder bien.
+  final failures = <RemoteException>[];
 
   @override
   Future<CatalogPageDto> fetchPage({
@@ -15,6 +17,7 @@ class FakeRemote implements CatalogRemoteDataSource {
     required int offset,
   }) async {
     requestedOffsets.add(offset);
+    if (failures.isNotEmpty) throw failures.removeAt(0);
     if (offset == failAtOffset) throw const NoNetworkException();
     return CatalogPageDto(
       pokemon: all.skip(offset).take(limit).toList(),

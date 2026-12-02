@@ -120,9 +120,11 @@ lib/
     ui/                        widgets compartidos (EmptyStateView)
     storage/                   almacén clave–valor para preferencias (KeyValueStore)
     database/                  tablas Drift, AppDatabase y su provider único
-    sync/                      estado de la sincronización (SyncStatus)
-    network/                   cliente GraphQL, runQuery y convención de URL de sprites
-    connectivity/              monitor de conectividad
+    sync/                      estado de la sincronización (SyncStatus) y reintentos con backoff
+    network/                   cliente GraphQL, puerta única (GraphQLGateway), salud de la API y URL de sprites
+    connectivity/              monitor de Internet y estado del servicio (ServiceStatus)
+    images/                    caché de imágenes en disco
+    debug/                     simulador de API caída e inspector de base
     error/                     tipos de error (Failure) y toFailure
   features/
     catalog/
@@ -133,6 +135,8 @@ lib/
         mappers/               DTO → tabla → entidad
         catalog_sync_service   sync del catálogo por páginas
         detail_sync_service    sync del detalle bajo demanda
+        integrity/             huella SHA-256 de un contenido
+        integrity_service      detección y restauración de datos alterados
         pokemon_repository_impl, pokemon_detail_repository_impl
       presentation/
         providers/             estado Riverpod, consulta del catálogo con debounce
@@ -143,10 +147,10 @@ lib/
           detail/              una sección del detalle por archivo
     favorites/                 repositorio y fuente local de favoritos, pantalla y botón de favorito
     trivia/                    domain, data, presentation (pantalla provisional)
-    settings/                  domain, data, presentation (pantalla provisional)
+    settings/                  herramientas de prueba e inspector de base de datos
 test/
   app/                         pruebas del indicador y de la navegación
-  core/database/               pruebas del esquema
+  core/                        pruebas del esquema, reintentos, estado del servicio e inspector
 ```
 
 Qué va en `core/` y qué va en `features/`: si algo solo lo usa el catálogo, vive en `features/catalog`; si lo usan dos funcionalidades o la app entera, vive en `core`. `core/` no guarda lógica propia de una funcionalidad.
@@ -155,7 +159,7 @@ Se organiza por funcionalidades y no por capas globales para que todo lo del cat
 
 ## Persistencia local
 
-Base SQLite gestionada con Drift, `schemaVersion` 2. Una sola instancia de `AppDatabase` para toda la app, expuesta por `appDatabaseProvider`: Drift notifica los cambios por instancia, así que con dos instancias lo que escribe una no haría re-emitir los `watch()` de la otra.
+Base SQLite gestionada con Drift, `schemaVersion` 3. Una sola instancia de `AppDatabase` para toda la app, expuesta por `appDatabaseProvider`: Drift notifica los cambios por instancia, así que con dos instancias lo que escribe una no haría re-emitir los `watch()` de la otra.
 
 ### Tablas
 
@@ -201,10 +205,11 @@ PK compuesta `(pokemon_id, type_id)`: un Pokémon no puede tener el mismo tipo d
 | Columna | Tipo | Motivo |
 | --- | --- | --- |
 | `resource_key` | TEXT, PK | `'catalog'` en el avance |
-| `status` | TEXT | `idle`, `syncing`, `completed`, `failed` |
+| `status` | TEXT | `idle`, `syncing`, `waitingRetry`, `completed`, `failed` |
 | `next_offset` | INTEGER, default 0 | Por dónde reanudar si la sincronización se interrumpe |
 | `remote_total` | INTEGER, nullable | Cuántos Pokémon hay en PokeAPI |
 | `last_success_at` | DATETIME, nullable | Última sincronización completa |
+| `content_hash` | TEXT, nullable | Huella SHA-256 del contenido la última vez que se verificó (desde la v3) |
 
 ### Decisiones
 
@@ -308,11 +313,33 @@ Quien ya tenía instalada la versión anterior tiene una base en la versión 1 c
 
 Comprobado actualizando la app sobre una base v1 con el catálogo completo y un favorito creado a mano: `PRAGMA user_version` pasa a 2, siguen los 1 025 Pokémon y el favorito, ninguna fila queda con `species_id` nulo y existen las tablas e índices nuevos.
 
+### Migración de la versión 2 a la 3
+
+La versión 3 añade una sola columna, `sync_metadata.content_hash`, que guarda la huella del contenido de cada recurso (ver [Detección de alteraciones](#detección-de-alteraciones)). Va en su propio bloque `if (from < 3)`, debajo del de la versión 2: quien venga de la 1 pasa por los dos en orden; quien venga de la 2, solo por este.
+
+La columna es nullable y nace vacía. Los recursos descargados antes no tienen huella con la que compararse, así que la primera comprobación de integridad los vuelve a pedir una vez y la guarda.
+
+Comprobado actualizando la app sobre una base v2 con el catálogo completo, once detalles y dos favoritos: `PRAGMA user_version` pasa a 3, siguen los datos y los favoritos, y tras la primera comprobación todos los recursos tienen su huella.
+
 Las tablas de la trivia llegarán con su propia migración.
 
 ### Imágenes
 
-Las imágenes no se guardan en la base: `sprite_url` guarda la URL del artwork oficial y `cached_network_image` cachea el archivo en disco. Se decodifican al tamaño del contenedor (`memCacheWidth`), no a los 475 px originales, para gastar unas ocho veces menos memoria por imagen. Si falta la URL o la descarga falla, se muestra un icono de respaldo. Todas pasan por el widget `PokemonImage`.
+Las imágenes no se guardan en la base: `sprite_url` guarda la URL y el archivo se cachea en disco. Todas pasan por el widget `PokemonImage`.
+
+| Pregunta | Respuesta |
+| --- | --- |
+| Qué se guarda | El artwork oficial, el sprite y la versión shiny de los Pokémon que se han visto en pantalla. No se descarga nada por adelantado |
+| Dónde | En el directorio de caché de la app, con un `CacheManager` propio (`pokemonImageCache`, clave `pokemon_images`) |
+| Límite en disco | 3 000 archivos. Hay unos 1 025 artworks y, con shiny y formas, unas 2 500 imágenes posibles: en uso normal no se borra nada, pero la caché no puede crecer sin control |
+| Limpieza | Al superar el límite se borran las que hace más tiempo no se usan. Las de los favoritos y las que el usuario mira a menudo son las últimas en irse |
+| Vigencia | 365 días. El artwork de un Pokémon no cambia; volver a descargarlo antes gastaría datos sin motivo |
+| Límite en memoria | 60 MB para las imágenes ya decodificadas (`imageCache.maximumSizeBytes`) |
+
+Se decodifican al tamaño del contenedor (`memCacheWidth`), no a los 475 px originales: unas ocho veces menos memoria por imagen. Con eso caben cientos en los 60 MB, y el tope evita que un desplazamiento muy largo agote la memoria.
+
+Si falta la URL, la descarga falla o la imagen nunca se vio y no hay red, se muestra un icono de respaldo.
+
 
 ### Pruebas del esquema
 
@@ -464,7 +491,9 @@ El cliente usa `FetchPolicy.noCache`. La única fuente de lectura es Drift; si e
 - **Vigencia:** 24 horas por recurso, desde su último sync completo. El catálogo de PokeAPI casi no cambia y el límite es de 100 peticiones por hora, así que volver a descargarlo en cada arranque gasta cuota sin traer datos nuevos. Un sync fallido o incompleto no cuenta como vigente.
 - **Disparadores:** al arrancar, al recuperar la conexión, y de forma manual con «Reintentar» o deslizando la lista hacia abajo. Solo los manuales fuerzan el sync ignorando la vigencia.
 - **Identificación y duplicados:** la PK es el id de PokeAPI y las escrituras son upsert (`ON CONFLICT DO UPDATE`), nunca `INSERT OR REPLACE`, que borra la fila y dispararía las claves foráneas de los favoritos. Los vínculos de tipos se borran y reinsertan por Pokémon. El sync es idempotente: repetirlo deja el mismo resultado.
-- **Interrupciones:** cada página se guarda junto con su progreso (`next_offset`) en un solo batch, que es una transacción: o están los dos en disco o ninguno. Si el sync se corta, el siguiente continúa desde `next_offset`. Si la app muere mientras sincroniza, el `syncing` que quedó en disco se marca como `failed` al arrancar.
+- **Reintentos:** un timeout, un error del servidor o el límite de peticiones se reintentan con backoff exponencial; el resto no. Ver [Reintentos](#reintentos).
+- **Interrupciones:** cada página se guarda junto con su progreso (`next_offset`) en un solo batch, que es una transacción: o están los dos en disco o ninguno. Si el sync se corta, el siguiente continúa desde `next_offset`. Si la app muere mientras sincroniza, lo que quedó en `syncing` o `waitingRetry` se marca como `failed` al arrancar, sea el catálogo o un detalle.
+- **Integridad:** cada recurso guarda una huella de su contenido; si la base se altera, se detecta y se restaura desde PokeAPI. Ver [Detección de alteraciones](#detección-de-alteraciones).
 - **Concurrencia:** single-flight por recurso. Si ya hay un sync en curso, una segunda llamada recibe el mismo `Future` y no lanza otro. En el detalle hay un `Future` por clave: Pikachu y Charizard pueden descargarse a la vez, pero nunca dos veces Pikachu.
 - **Atomicidad del detalle:** todo el detalle y su fila `pokemon:<id>` de `sync_metadata` se guardan en un solo batch. Las tablas propias del Pokémon (tipos, estadísticas, habilidades, movimientos) se borran y reinsertan; los catálogos compartidos (`abilities`, `moves`, `types`) solo se actualizan con upsert. Si la descarga falla, el detalle anterior se conserva.
 - **El catálogo no pisa el detalle:** el upsert del catálogo solo escribe sus columnas, así que volver a sincronizarlo no borra altura, peso ni lo demás de un detalle ya descargado.
@@ -479,11 +508,13 @@ flowchart TD
     D -- no --> F[status = syncing]
     F --> G[Pedir página en next_offset]
     G --> H{¿Respuesta válida?}
-    H -- no --> I[status = failed, next_offset intacto]
+    H -- fallo pasajero, quedan intentos --> R[status = waitingRetry, esperar 2 s, 4 s, 8 s]
+    R --> G
+    H -- otro fallo o cuarto intento --> I[status = failed, next_offset intacto]
     H -- sí --> J[Transacción: tipos, Pokémon, vínculos y next_offset]
     J --> K{¿Quedan páginas?}
     K -- sí --> G
-    K -- no --> L[status = completed, next_offset = 0]
+    K -- no --> L[status = completed, next_offset = 0, huella nueva]
 ```
 
 Estados en `sync_metadata`:
@@ -492,12 +523,78 @@ Estados en `sync_metadata`:
 | --- | --- |
 | sin fila | Nunca se ha sincronizado |
 | `syncing` | Hay un sync en curso |
+| `waitingRetry` | Una petición falló y se espera para reintentarla |
 | `completed` | El último sync recorrió todas las páginas |
 | `failed` | El último sync se cortó; `next_offset` dice dónde seguir |
 
-Las propiedades están cubiertas en `test/features/catalog/data/catalog_sync_service_test.dart`: sync completo, sin duplicados tras tres syncs, reanudación tras un fallo, llamadas simultáneas, favoritos intactos, vigencia y limpieza del `syncing` huérfano.
+Las propiedades están cubiertas en `test/features/catalog/data/catalog_sync_service_test.dart`: sync completo, sin duplicados tras tres syncs, reanudación tras un fallo, llamadas simultáneas, favoritos intactos, vigencia limpieza de lo que quedó a medias (catálogo o detalle), reintento de una sola página y abandono tras el cuarto fallo.
 
 Las del detalle están en `test/features/catalog/data/pokemon_detail_repository_test.dart`: sin duplicados tras dos syncs forzados, lectura desde la base, una sola petición con dos aperturas simultáneas, vigencia, conservación ante un fallo, formas fuera del catálogo, favoritos intactos y movimientos filtrados en SQL.
+
+### Reintentos
+
+Cuando una petición falla, repetirla solo tiene sentido si el fallo es pasajero.
+
+| Fallo | ¿Se reintenta? | Por qué |
+| --- | --- | --- |
+| Timeout | Sí | El servidor puede estar lento un momento |
+| Error del servidor (5xx) | Sí | Caídas y reinicios suelen durar poco |
+| Límite de peticiones (429) | Sí | Pasa solo; si el servidor manda `Retry-After`, se espera eso |
+| Sin red | No | Se espera a la reconexión, que ya lanza un sync |
+| Error GraphQL o datos inválidos | No | La misma consulta fallaría igual |
+
+La política (`RetryPolicy`, en `core/sync/retry.dart`):
+
+- **4 intentos como máximo**, contando el primero. Tras el cuarto fallo el error sube y el recurso queda en `failed` con su `next_offset`. No hay reintentos infinitos que gasten el límite de 100 peticiones por hora.
+- **Espera exponencial:** 2 s, 4 s y 8 s. Cada espera duplica la anterior para darle aire a un servidor saturado.
+- **±20 % de azar** en cada espera, para que muchos clientes que fallaron a la vez no reintenten todos en el mismo instante.
+- **Tope de 60 s** por espera.
+
+Se reintenta cada petición, no el sync entero: si la cuarta página falla una vez, las tres primeras no se vuelven a pedir. Mientras espera, el recurso está en `waitingRetry`; al guardar la página vuelve a `syncing`. Cada reintento deja una línea en la consola:
+
+```
+[sync] intento 1 falló (ServerErrorException); reintento en 2340 ms
+```
+
+Cuando la API pasa a no disponible, la app la vuelve a comprobar sola con la misma política. Si responde, reanuda el sync; si tras el cuarto intento sigue caída, deja de insistir hasta la siguiente oportunidad: «Reintentar», la reconexión o la comprobación periódica de integridad. Solo hay una recuperación en marcha a la vez.
+
+### Detección de alteraciones
+
+Los datos del catálogo son una copia de PokeAPI. Si alguien cambia esa copia en la base, la app lo nota y la restaura; en caso de conflicto prevalece siempre el dato remoto.
+
+Cada vez que se guarda algo verificado (un sync completo del catálogo, la descarga de un detalle) se lee de vuelta desde la base, se calcula su huella SHA-256 y se guarda en `sync_metadata.content_hash`. Comprobar es repetir el cálculo y comparar.
+
+```mermaid
+flowchart TD
+    A[Al arrancar] --> E
+    B[Al reconectar] --> E
+    C[Al abrir un detalle] --> E
+    D[Cada 2 min con el servicio en línea] --> E
+    E[Recalcular la huella con lo que hay en la base] --> F{¿Igual a la guardada?}
+    F -- sí --> G[Nada que hacer: cero peticiones]
+    F -- no --> H[Sync forzado del recurso]
+    H --> I[Upsert de lo que dice PokeAPI + huella nueva]
+    I --> J[watch emite: la pantalla se corrige sola]
+```
+
+- **Qué entra en la huella:** del catálogo, el id, nombre, generación, total de estadísticas y tipos de cada Pokémon. Del detalle, además, altura, peso, estadísticas, habilidades, evoluciones y movimientos.
+- **Qué no entra:** los favoritos. No tienen equivalente en PokeAPI: alterarlos no dispara nada y restaurar no los toca, porque es un upsert del catálogo y no un borrado.
+- **Por qué se calcula desde la base y no desde la respuesta:** la base no tiene la misma forma que la respuesta (elimina movimientos repetidos, no garantiza el mismo orden). Comparar una con otra daría alteraciones falsas.
+- **Orden:** primero los detalles descargados, después el catálogo. Restaurar un detalle reescribe la fila de ese Pokémon, y con eso el catálogo suele volver a coincidir sin resincronizarlo entero. Un Pokémon sin detalle descargado se restaura resincronizando el catálogo.
+- **Coste:** comprobar es local. Solo restaurar gasta peticiones: una por detalle alterado, o las páginas del catálogo.
+- **Si no se puede restaurar** (sin red, API caída), los datos quedan como estaban, el recurso pasa a `failed` conservando su huella y la siguiente comprobación lo vuelve a intentar.
+- **Cambios en origen:** si PokeAPI cambia un dato de verdad, no lo detecta la huella sino la vigencia de 24 horas o un sync manual.
+
+Las cuatro ocasiones en que se comprueba:
+
+| Cuándo | Dónde |
+| --- | --- |
+| Al iniciar | `_startSync()` de `app.dart`, después del sync |
+| Al recuperar la conexión | El `ref.listen` de `networkStatusProvider` |
+| Al abrir un detalle | `refreshDetail` del repositorio del detalle |
+| Periódicamente | Un `Timer.periodic` de 2 minutos, solo si el servicio está en línea |
+
+Cubierto en `test/features/catalog/data/integrity_service_test.dart`: se guarda la huella en cada escritura, sin alteraciones no se pide nada, se detecta un nombre, un tipo borrado y una estadística cambiada, se restaura con el dato remoto, los favoritos no cuentan ni se tocan, y una restauración fallida se reintenta.
 
 ### Decisiones del detalle
 
@@ -509,9 +606,57 @@ Las del detalle están en `test/features/catalog/data/pokemon_detail_repository_
 
 La decisión de usar la base local como única fuente de verdad está en [ADR-001](docs/adr/001-base-local-fuente-de-verdad.md).
 
+La detección de alteraciones por huella está en [ADR-002](docs/adr/002-deteccion-de-alteraciones.md).
+
+| Paquete | Rol | Por qué este | Alternativa descartada |
+| --- | --- | --- | --- |
+| `crypto` | SHA-256 para las huellas de contenido | Paquete oficial de Dart; una línea | Un hash propio (suma o `hashCode`): colisiones fáciles y `hashCode` no es estable entre ejecuciones |
+| `flutter_cache_manager` | Caché de imágenes en disco con límite y vigencia propios | Ya venía con `cached_network_image`; declararlo hace explícito que el código lo configura | Guardar los archivos a mano en el directorio de soporte: mucho código para el mismo resultado |
+
 ## Gestión de conectividad
 
-"Estar conectado" son tres preguntas distintas: si hay una red activa, si hay salida a Internet y si la API responde. En el avance, **En línea significa salida real a Internet**, no solo Wi-Fi conectado. Un Wi-Fi sin Internet se muestra como "Sin conexión".
+"Estar conectado" son tres preguntas distintas: si hay una red activa, si hay salida a Internet y si la API responde. El indicador contesta las tres y **nunca dice «En línea» sin una respuesta real de PokeAPI**. Un Wi-Fi sin Internet es «Sin conexión»; Internet con la API caída es «Servicio no disponible».
+
+### Los cuatro estados
+
+| Estado | Cuándo | Icono | Segunda línea |
+| --- | --- | --- | --- |
+| Sin conexión | No hay salida a Internet | Nube tachada | Datos locales · última sync |
+| Servicio no disponible | Hay Internet, pero una petición real a la API falló | Advertencia | Red activa, API sin respuesta · reintentando o datos locales |
+| Sincronizando… | En línea y con un sync en curso | Sincronización, con barra de progreso | En línea · puedes seguir navegando |
+| En línea | La API respondió bien y no hay sync en curso | Nube con marca | Última sync |
+
+Hay un quinto texto transitorio, «Comprobando conexión…», mientras todavía no hay respuesta: al arrancar o justo al recuperar la red.
+
+```mermaid
+flowchart TD
+    A{¿Salida a Internet?} -- no --> B[Sin conexión]
+    A -- sí --> C{¿Qué dijo la API?}
+    C -- aún nada --> D[Comprobando]
+    C -- falló --> E[Servicio no disponible]
+    C -- respondió bien --> F{¿Sync en curso?}
+    F -- sí --> G[Sincronizando]
+    F -- no --> H[En línea]
+```
+
+Las preguntas se hacen en orden y la primera respuesta negativa decide. Sin Internet la salud de la API ni se mira, así que no existe la combinación «sin conexión y API accesible». Es una función pura, `combineStatus`, probada caso por caso.
+
+| Sin conexión | Servicio no disponible | Sincronizando | En línea |
+| --- | --- | --- | --- |
+| <img src="docs/capturas/indicador-sin-conexion.png" width="200"> | <img src="docs/capturas/indicador-servicio-no-disponible.png" width="200"> | <img src="docs/capturas/indicador-sincronizando.png" width="200"> | <img src="docs/capturas/indicador-en-linea.png" width="200"> |
+
+### De dónde sale «qué dijo la API»
+
+De las peticiones reales. Todas salen por una sola puerta, `GraphQLGateway`, y cada una informa si salió bien o mal (`ApiHealthController`). Un timeout, un 5xx, un 429, un error GraphQL o una respuesta sin datos marcan la API como no disponible; un fallo por falta de red no dice nada de la API y lo resuelve el monitor de Internet.
+
+No hay un temporizador preguntando a PokeAPI: el límite es de 100 peticiones por hora. Solo hay comprobaciones explícitas, con la consulta más barata posible (`query Health { __typename }`, que no lee ninguna tabla), en tres momentos:
+
+- al arrancar, cuando el monitor confirma la salida a Internet;
+- al recuperar la conexión;
+- mientras la API está caída, con backoff y un máximo de cuatro intentos.
+
+Sin esa comprobación, con el catálogo vigente no habría ninguna petición y el indicador se quedaría en «Comprobando».
+
 
 ### Dos fuentes
 
@@ -522,7 +667,8 @@ La salida se comprueba contra Cloudflare (`one.one.one.one`) e `icanhazip.com`, 
 
 ### Dos dimensiones
 
-La conexión y la sincronización son independientes y el modelo las guarda en campos separados (`ConnectivityBannerState`): `network` (comprobando, en línea, sin conexión) e `isSyncing`, más `lastSuccessAt` para la vigencia de los datos. Con un solo enum no se podría representar "en línea y sincronizando". Que haya red no significa que los datos estén actualizados; por eso la segunda línea del indicador dice de cuándo son.
+El servicio y la sincronización son independientes y el modelo los guarda en campos separados (`ConnectivityBannerState`): `service` (comprobando, en línea, sin conexión, no disponible) y `syncStatus`, más `lastSuccessAt` para la vigencia de los datos. Que haya red no significa que los datos estén actualizados; por eso la segunda línea del indicador dice de cuándo son. La barra de progreso aparece mientras haya un sync en curso o esperando un reintento, en cualquier estado.
+
 
 ### Histéresis
 
@@ -543,11 +689,57 @@ El indicador se coloca en el `builder` de `MaterialApp.router`, que envuelve al 
 
 ### Reconexión automática
 
-Al pasar de "Sin conexión" a "En línea" se lanza un sync sin forzar. Si el último falló o quedó a medias, se reanuda; si el catálogo está vigente, no pide nada.
+Al pasar de «Sin conexión» a tener salida se hacen tres cosas, sin tocar la app: se comprueba la API, se lanza un sync sin forzar y, al terminar, se verifica la integridad. Si el último sync falló o quedó a medias, se reanuda desde su offset; si el catálogo está vigente, no pide nada. En pantalla: «Comprobando» → «Sincronizando…» → «En línea».
 
-### Pendiente
 
-El estado "Servicio no disponible" (hay Internet pero la API no responde), que requiere una comprobación de PokeAPI por eventos y no por temporizador, y el mecanismo para simular la API caída.
+## Herramientas de evaluación
+
+Están en la pestaña **Ajustes** y sirven para demostrar el comportamiento ante fallos y verificar la base durante la evaluación. En un producto real irían detrás de una opción de desarrollador o solo en builds de depuración; aquí quedan a la vista porque la demostración las necesita, también en un build de release.
+
+### Simular la API caída
+
+1. Con red activa, abrir **Ajustes** y activar **Simular API caída**.
+2. El indicador pasa a «Servicio no disponible» en el momento.
+3. En el catálogo, deslizar hacia abajo para sincronizar. La consola muestra la caída y los reintentos con esperas crecientes, y la lista no cambia:
+
+```
+[simulador] CatalogPage: API caída simulada (503)
+[sync] intento 1 falló (ServerErrorException); reintento en 2187 ms
+[sync] intento 2 falló (ServerErrorException); reintento en 4344 ms
+[sync] intento 3 falló (ServerErrorException); reintento en 7405 ms
+[sync] falló en offset=0: ServerErrorException: error del servidor
+```
+
+4. Desactivar el interruptor: se comprueba la API de inmediato y el indicador vuelve a «En línea».
+
+Cómo funciona: con el interruptor activo, `GraphQLGateway` responde un error 503 sin salir a la red. No se corta la red ni se apunta a un servidor inexistente, porque eso sería un error de conexión y el indicador diría «Sin conexión». Un 503 es lo que devolvería una API caída de verdad, así que recorre el mismo camino que un fallo real: salud de la API, reintentos con backoff y datos locales intactos. Y como está en la única puerta de salida, cualquier consulta, presente o futura, ve la caída. El interruptor no se guarda: al reiniciar la app vuelve a estar apagado.
+
+### Comprobar integridad ahora
+
+Lanza en el momento la misma comprobación que la app hace sola y dice cuántos recursos tuvo que restaurar.
+
+### Inspector de base de datos
+
+**Ajustes → Inspector de base de datos.** Tiene dos partes:
+
+- **Filas por tabla**, con un botón «Actualizar». Sirve para comprobar que varios syncs seguidos no crean duplicados.
+- **Consola SQL.** `SELECT`, `PRAGMA` y `EXPLAIN` muestran sus primeras 100 filas en una tabla; cualquier otra instrucción se ejecuta y avisa a Drift de que las tablas cambiaron. Un error de SQL se muestra como texto.
+
+El inspector vive dentro de la app y no en una herramienta externa por ese aviso: si un dato se cambia desde fuera, Drift no se entera, los `watch()` no emiten y la pantalla seguiría mostrando el valor anterior. Desde dentro, el cambio se ve en pantalla y la restauración también.
+
+Para ver la restauración de un dato alterado:
+
+1. Abrir el detalle de Pikachu y marcarlo como favorito.
+2. En el inspector: `UPDATE pokemon SET name = 'pikachu-hackeado' WHERE id = 25`.
+3. En el catálogo aparece «Pikachu Hackeado».
+4. Abrir su detalle. En la consola: `[integridad] pokemon:25 alterado localmente → restaurando desde PokeAPI`. El nombre vuelve a «Pikachu» solo.
+5. En favoritos, Pikachu sigue ahí.
+
+Con un Pokémon cuyo detalle no se ha abierto, **Comprobar integridad ahora** resincroniza el catálogo y lo restaura.
+
+| Ajustes con el simulador | Inspector: conteos | Inspector: consulta | Dato alterado | Dato restaurado |
+| --- | --- | --- | --- | --- |
+| <img src="docs/capturas/ajustes-simulador.png" width="170"> | <img src="docs/capturas/inspector-conteos.png" width="170"> | <img src="docs/capturas/inspector-consulta.png" width="170"> | <img src="docs/capturas/dato-alterado.png" width="170"> | <img src="docs/capturas/dato-restaurado.png" width="170"> |
 
 ## Funcionalidades implementadas
 
@@ -697,7 +889,9 @@ La pestaña Favoritos lista los Pokémon marcados, el más reciente primero, con
 - **Nombres especiales.** El nombre se formatea capitalizando las palabras separadas por guiones, así que `nidoran-f` sale como "Nidoran F" y `mr-mime` como "Mr Mime", sin el símbolo ni el punto.
 - **Tipos en inglés.** Se muestran con el nombre que da la API ("Electric"). La traducción llegará con la internacionalización.
 - **Habilidades, movimientos y juegos en inglés.** Se muestran con el nombre de la API; el efecto de las habilidades no existe en español para muchas de ellas.
-- **Caché de imágenes.** La gestiona `cached_network_image` con su propio límite y su propia limpieza; la app todavía no controla qué se guarda ni cuánto.
+- **Caché de imágenes en el directorio de caché.** Android puede vaciarlo si el teléfono se queda sin espacio. En ese caso las imágenes que no puedan descargarse muestran el icono de respaldo. Guardarlas en el directorio de soporte de la app con un sistema de archivos propio lo evitaría, a cambio de bastante código para un caso raro.
+- **Filas añadidas a mano.** Una fila insertada en `pokemon` se detecta como alteración, pero restaurar es un upsert y no la borra.
+- **Estado de la API sin peticiones.** La salud de la API se conoce por la última petición real. Si PokeAPI se cae mientras la app está abierta y sin pedir nada, el indicador sigue en «En línea» hasta la siguiente petición.
 - **Timeout.** Deja de esperar la respuesta pero no cancela la petición HTTP.
 
 ## Comandos

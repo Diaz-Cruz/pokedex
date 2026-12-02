@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 
-String freshnessText(
-  BuildContext context,
-  DateTime? lastSuccessAt, {
-  required bool syncing,
-}) {
-  if (syncing) return 'Sincronizando… puedes seguir navegando';
-  if (lastSuccessAt == null) return 'Sin datos sincronizados todavía';
+// Solo la vigencia de los datos: cuándo fue la última sincronización.
+String freshnessText(BuildContext context, DateTime? lastSuccessAt) {
+  if (lastSuccessAt == null) return 'sin datos sincronizados todavía';
 
   final last = lastSuccessAt.toLocal();
   final now = DateTime.now();
@@ -15,6 +11,6 @@ String freshnessText(
       last.year == now.year && last.month == now.month && last.day == now.day;
 
   return sameDay
-      ? 'Datos locales · última sync $time'
-      : 'Datos locales · última sync ${last.day}/${last.month} $time';
+      ? 'última sync $time'
+      : 'última sync ${last.day}/${last.month} $time';
 }

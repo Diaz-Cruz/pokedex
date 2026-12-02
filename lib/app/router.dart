@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/catalog/presentation/screens/catalog_screen.dart';
 import '../features/catalog/presentation/screens/pokemon_detail_screen.dart';
 import '../features/favorites/presentation/screens/favorites_screen.dart';
+import '../features/settings/presentation/screens/inspector_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/trivia/presentation/screens/trivia_screen.dart';
 import 'app_shell.dart';
@@ -65,6 +66,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/settings',
                 builder: (context, state) => const SettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'inspector',
+                    builder: (context, state) => const InspectorScreen(),
+                  ),
+                ],
               ),
             ],
           ),

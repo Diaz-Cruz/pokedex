@@ -6,6 +6,7 @@ import 'features/catalog/data/catalog_sync_service.dart';
 import 'features/catalog/data/datasources/catalog_local_data_source.dart';
 import 'features/catalog/data/datasources/detail_local_data_source.dart';
 import 'features/catalog/data/detail_sync_service.dart';
+import 'features/catalog/data/integrity_service.dart';
 import 'features/catalog/data/pokemon_detail_repository_impl.dart';
 import 'features/catalog/data/pokemon_repository_impl.dart';
 import 'features/catalog/presentation/providers/catalog_providers.dart';
@@ -15,6 +16,10 @@ import 'features/favorites/data/favorites_repository_impl.dart';
 import 'features/favorites/presentation/providers/favorites_providers.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Tope de la caché de imágenes ya decodificadas: 60 MB.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 60 << 20;
+
   runApp(
     ProviderScope(
       overrides: [
@@ -22,12 +27,14 @@ void main() {
           (ref) => PokemonRepositoryImpl(
             ref.watch(catalogLocalDataSourceProvider),
             ref.watch(catalogSyncServiceProvider),
+            ref.watch(integrityServiceProvider),
           ),
         ),
         pokemonDetailRepositoryProvider.overrideWith(
           (ref) => PokemonDetailRepositoryImpl(
             ref.watch(detailLocalDataSourceProvider),
             ref.watch(detailSyncServiceProvider),
+            ref.watch(integrityServiceProvider),
           ),
         ),
         favoritesRepositoryProvider.overrideWith(

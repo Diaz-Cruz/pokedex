@@ -1,31 +1,34 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/connectivity/network_status.dart';
-import '../../core/connectivity/network_status_controller.dart';
+import '../../core/connectivity/service_status.dart';
 import '../../core/sync/sync_status.dart';
 import '../../features/catalog/presentation/providers/catalog_providers.dart';
 
 class ConnectivityBannerState extends Equatable {
   const ConnectivityBannerState({
-    required this.network,
-    required this.isSyncing,
+    required this.service,
+    this.syncStatus,
     this.lastSuccessAt,
   });
 
-  final NetworkStatus network;
-  final bool isSyncing;
+  final ServiceStatus service;
+  final SyncStatus? syncStatus;
   final DateTime? lastSuccessAt;
 
+  // Esperar un reintento también es estar sincronizando.
+  bool get isSyncing =>
+      syncStatus == SyncStatus.syncing || syncStatus == SyncStatus.waitingRetry;
+
   @override
-  List<Object?> get props => [network, isSyncing, lastSuccessAt];
+  List<Object?> get props => [service, syncStatus, lastSuccessAt];
 }
 
 final connectivityBannerProvider = Provider<ConnectivityBannerState>((ref) {
   final info = ref.watch(catalogSyncInfoProvider).value;
   return ConnectivityBannerState(
-    network: ref.watch(networkStatusProvider),
-    isSyncing: info?.status == SyncStatus.syncing,
+    service: ref.watch(serviceStatusProvider),
+    syncStatus: info?.status,
     lastSuccessAt: info?.lastSuccessAt,
   );
 });

@@ -13,15 +13,18 @@ void main() {
   late AppDatabase db;
   late FakeRemote remote;
   late CatalogSyncService sync;
+  late List<Duration> waits;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
+    waits = [];
     remote = FakeRemote([for (var id = 1; id <= 5; id++) dto(id)]);
     sync = CatalogSyncService(
       remote,
       CatalogLocalDataSource(db),
       pageSize: 2,
       now: () => DateTime(2026, 1, 1),
+      wait: (delay) async => waits.add(delay),
     );
   });
   tearDown(() => db.close());
@@ -112,5 +115,54 @@ void main() {
     await sync.recoverInterrupted();
 
     expect((await meta()).status, SyncStatus.failed);
+  });
+
+  test('8. un detalle a medias también se recupera al arrancar', () async {
+    await db
+        .into(db.syncMetadataTable)
+        .insert(
+          const SyncMetadataTableCompanion(
+            resourceKey: Value('pokemon:25'),
+            status: Value(SyncStatus.waitingRetry),
+          ),
+        );
+
+    await sync.recoverInterrupted();
+
+    expect((await meta()).status, SyncStatus.failed);
+  });
+
+  test('9. un fallo pasajero reintenta solo esa página', () async {
+    remote.failAtOffset = null;
+    await sync.sync();
+    remote.requestedOffsets.clear();
+    remote.failures.addAll(const [
+      ServerErrorException(503),
+      RemoteTimeoutException(),
+    ]);
+
+    await sync.sync(force: true);
+
+    // La primera página se pide tres veces; las demás, una.
+    expect(remote.requestedOffsets, [0, 0, 0, 2, 4]);
+    expect(waits, hasLength(2));
+    expect(waits[1], greaterThan(waits[0]));
+    expect((await meta()).status, SyncStatus.completed);
+  });
+
+  test('10. tras el cuarto fallo se rinde y conserva lo guardado', () async {
+    await sync.sync();
+    remote.requestedOffsets.clear();
+    remote.failures.addAll(List.filled(4, const ServerErrorException(503)));
+
+    await expectLater(
+      sync.sync(force: true),
+      throwsA(isA<ServerErrorException>()),
+    );
+
+    expect(remote.requestedOffsets, [0, 0, 0, 0]);
+    expect(waits, hasLength(3));
+    expect((await meta()).status, SyncStatus.failed);
+    expect(await count(db.pokemonTable), 5);
   });
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/sync/retry.dart';
 import '../../../core/sync/sync_status.dart';
 import 'datasources/catalog_local_data_source.dart';
 import 'datasources/catalog_queries.dart';
@@ -14,25 +17,31 @@ class CatalogSyncService {
     this.pageSize = catalogPageSize,
     this.maxAge = const Duration(hours: 24),
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+    Future<void> Function(Duration delay) wait = Future<void>.delayed,
+  }) : _now = now ?? DateTime.now,
+       _wait = wait;
 
   final CatalogRemoteDataSource _remote;
   final CatalogLocalDataSource _local;
   final int pageSize;
   final Duration maxAge;
   final DateTime Function() _now;
+  final Future<void> Function(Duration delay) _wait;
 
   Future<void>? _running;
 
   Future<void> sync({bool force = false}) =>
       _running ??= _run(force: force).whenComplete(() => _running = null);
 
+  // Lo que quedó en curso al cerrarse la app pasa a failed, sea el catálogo o
+  // un detalle. El offset guardado se conserva.
   Future<void> recoverInterrupted() async {
-    final meta = await _local.getMeta();
-    if (meta?.status == SyncStatus.syncing) {
-      await _local.setStatus(SyncStatus.failed);
+    final recovered = await _local.markInterruptedAsFailed();
+    if (recovered > 0) {
+      final meta = await _local.getMeta();
       debugPrint(
-        '[sync] sync interrumpido detectado en offset=${meta!.nextOffset}',
+        '[sync] $recovered sync interrumpido(s); catálogo en '
+        'offset=${meta?.nextOffset ?? 0}',
       );
     }
   }
@@ -50,7 +59,19 @@ class CatalogSyncService {
 
     try {
       while (true) {
-        final page = await _remote.fetchPage(limit: pageSize, offset: offset);
+        // Se reintenta la página, no el sync entero: las ya guardadas no se
+        // vuelven a pedir.
+        final page = await retrying(
+          () => _remote.fetchPage(limit: pageSize, offset: offset),
+          wait: _wait,
+          onRetry: (attempt, delay, error) {
+            debugPrint(
+              '[sync] intento $attempt falló (${error.runtimeType}); '
+              'reintento en ${delay.inMilliseconds} ms',
+            );
+            unawaited(_local.setStatus(SyncStatus.waitingRetry));
+          },
+        );
         if (page.pokemon.isEmpty) break;
         offset += page.pokemon.length;
         await _local.savePage(page, nextOffset: offset, now: _now());
@@ -58,6 +79,8 @@ class CatalogSyncService {
         if (offset >= page.total) break;
       }
       await _local.markCompleted(_now());
+      // La huella se calcula con lo que quedó en la base, no con la respuesta.
+      await _local.setContentHash(await _local.catalogFingerprint());
       debugPrint('[sync] completado');
     } catch (e) {
       await _local.setStatus(SyncStatus.failed);

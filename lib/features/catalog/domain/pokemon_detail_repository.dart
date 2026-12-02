@@ -14,6 +14,7 @@ abstract interface class PokemonDetailRepository {
   // La versión más reciente primero.
   Stream<List<String>> watchVersionGroups(int id);
 
-  // Descarga el detalle si falta o tiene más de 24 h. Lanza un Failure.
+  // Descarga el detalle si falta o tiene más de 24 h, y lo restaura si fue
+  // alterado en la base. Lanza un Failure.
   Future<void> refreshDetail(int id, {bool force = false});
 }

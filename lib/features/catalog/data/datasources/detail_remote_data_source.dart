@@ -1,22 +1,19 @@
 import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:graphql/client.dart';
 
-import '../../../../core/network/graphql_client_provider.dart';
-import '../../../../core/network/graphql_runner.dart';
+import '../../../../core/network/graphql_gateway.dart';
 import '../../../../core/network/remote_exception.dart';
 import '../dto/pokemon_detail_dto.dart';
 import 'detail_queries.dart';
 
 class DetailRemoteDataSource {
-  DetailRemoteDataSource(this._client);
+  DetailRemoteDataSource(this._gateway);
 
-  final GraphQLClient _client;
+  final GraphQLGateway _gateway;
 
   Future<PokemonDetailDto> fetchDetail(int id) async {
-    final data = await runQuery(
-      _client,
+    final data = await _gateway.run(
       operation: 'PokemonDetail',
       document: pokemonDetailQuery,
       variables: {'id': id},
@@ -25,8 +22,7 @@ class DetailRemoteDataSource {
   }
 
   Future<List<TypeEfficacyDto>> fetchTypeEfficacy() async {
-    final data = await runQuery(
-      _client,
+    final data = await _gateway.run(
       operation: 'TypeEfficacy',
       document: typeEfficacyQuery,
     );
@@ -48,5 +44,5 @@ Future<T> _parse<T>(T Function() parse) async {
 }
 
 final detailRemoteDataSourceProvider = Provider<DetailRemoteDataSource>(
-  (ref) => DetailRemoteDataSource(ref.watch(graphqlClientProvider)),
+  (ref) => DetailRemoteDataSource(ref.watch(graphqlGatewayProvider)),
 );

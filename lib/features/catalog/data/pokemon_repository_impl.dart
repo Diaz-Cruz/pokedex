@@ -6,13 +6,15 @@ import '../domain/pokemon.dart';
 import '../domain/pokemon_repository.dart';
 import 'catalog_sync_service.dart';
 import 'datasources/catalog_local_data_source.dart';
+import 'integrity_service.dart';
 import 'mappers/pokemon_row_mapper.dart';
 
 class PokemonRepositoryImpl implements PokemonRepository {
-  PokemonRepositoryImpl(this._local, this._sync);
+  PokemonRepositoryImpl(this._local, this._sync, this._integrity);
 
   final CatalogLocalDataSource _local;
   final CatalogSyncService _sync;
+  final IntegrityService _integrity;
 
   @override
   Stream<List<Pokemon>> watchCatalog(CatalogQuery query) => _local
@@ -48,4 +50,13 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
   @override
   Future<void> recoverInterruptedSync() => _sync.recoverInterrupted();
+
+  @override
+  Future<int> verifyIntegrity() async {
+    try {
+      return await _integrity.checkAll();
+    } catch (e) {
+      throw toFailure(e);
+    }
+  }
 }

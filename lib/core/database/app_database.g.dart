@@ -1543,6 +1543,17 @@ class $SyncMetadataTableTable extends SyncMetadataTable
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _contentHashMeta = const VerificationMeta(
+    'contentHash',
+  );
+  @override
+  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
+    'content_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     resourceKey,
@@ -1550,6 +1561,7 @@ class $SyncMetadataTableTable extends SyncMetadataTable
     nextOffset,
     remoteTotal,
     lastSuccessAt,
+    contentHash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1598,6 +1610,15 @@ class $SyncMetadataTableTable extends SyncMetadataTable
         ),
       );
     }
+    if (data.containsKey('content_hash')) {
+      context.handle(
+        _contentHashMeta,
+        contentHash.isAcceptableOrUnknown(
+          data['content_hash']!,
+          _contentHashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1629,6 +1650,10 @@ class $SyncMetadataTableTable extends SyncMetadataTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_success_at'],
       ),
+      contentHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_hash'],
+      ),
     );
   }
 
@@ -1647,12 +1672,14 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
   final int nextOffset;
   final int? remoteTotal;
   final DateTime? lastSuccessAt;
+  final String? contentHash;
   const SyncMetadataRow({
     required this.resourceKey,
     required this.status,
     required this.nextOffset,
     this.remoteTotal,
     this.lastSuccessAt,
+    this.contentHash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1670,6 +1697,9 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
     if (!nullToAbsent || lastSuccessAt != null) {
       map['last_success_at'] = Variable<DateTime>(lastSuccessAt);
     }
+    if (!nullToAbsent || contentHash != null) {
+      map['content_hash'] = Variable<String>(contentHash);
+    }
     return map;
   }
 
@@ -1684,6 +1714,9 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
       lastSuccessAt: lastSuccessAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastSuccessAt),
+      contentHash: contentHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentHash),
     );
   }
 
@@ -1700,6 +1733,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
       nextOffset: serializer.fromJson<int>(json['nextOffset']),
       remoteTotal: serializer.fromJson<int?>(json['remoteTotal']),
       lastSuccessAt: serializer.fromJson<DateTime?>(json['lastSuccessAt']),
+      contentHash: serializer.fromJson<String?>(json['contentHash']),
     );
   }
   @override
@@ -1713,6 +1747,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
       'nextOffset': serializer.toJson<int>(nextOffset),
       'remoteTotal': serializer.toJson<int?>(remoteTotal),
       'lastSuccessAt': serializer.toJson<DateTime?>(lastSuccessAt),
+      'contentHash': serializer.toJson<String?>(contentHash),
     };
   }
 
@@ -1722,6 +1757,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
     int? nextOffset,
     Value<int?> remoteTotal = const Value.absent(),
     Value<DateTime?> lastSuccessAt = const Value.absent(),
+    Value<String?> contentHash = const Value.absent(),
   }) => SyncMetadataRow(
     resourceKey: resourceKey ?? this.resourceKey,
     status: status ?? this.status,
@@ -1730,6 +1766,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
     lastSuccessAt: lastSuccessAt.present
         ? lastSuccessAt.value
         : this.lastSuccessAt,
+    contentHash: contentHash.present ? contentHash.value : this.contentHash,
   );
   SyncMetadataRow copyWithCompanion(SyncMetadataTableCompanion data) {
     return SyncMetadataRow(
@@ -1746,6 +1783,9 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
       lastSuccessAt: data.lastSuccessAt.present
           ? data.lastSuccessAt.value
           : this.lastSuccessAt,
+      contentHash: data.contentHash.present
+          ? data.contentHash.value
+          : this.contentHash,
     );
   }
 
@@ -1756,14 +1796,21 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
           ..write('status: $status, ')
           ..write('nextOffset: $nextOffset, ')
           ..write('remoteTotal: $remoteTotal, ')
-          ..write('lastSuccessAt: $lastSuccessAt')
+          ..write('lastSuccessAt: $lastSuccessAt, ')
+          ..write('contentHash: $contentHash')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(resourceKey, status, nextOffset, remoteTotal, lastSuccessAt);
+  int get hashCode => Object.hash(
+    resourceKey,
+    status,
+    nextOffset,
+    remoteTotal,
+    lastSuccessAt,
+    contentHash,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1772,7 +1819,8 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
           other.status == this.status &&
           other.nextOffset == this.nextOffset &&
           other.remoteTotal == this.remoteTotal &&
-          other.lastSuccessAt == this.lastSuccessAt);
+          other.lastSuccessAt == this.lastSuccessAt &&
+          other.contentHash == this.contentHash);
 }
 
 class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
@@ -1781,6 +1829,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
   final Value<int> nextOffset;
   final Value<int?> remoteTotal;
   final Value<DateTime?> lastSuccessAt;
+  final Value<String?> contentHash;
   final Value<int> rowid;
   const SyncMetadataTableCompanion({
     this.resourceKey = const Value.absent(),
@@ -1788,6 +1837,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
     this.nextOffset = const Value.absent(),
     this.remoteTotal = const Value.absent(),
     this.lastSuccessAt = const Value.absent(),
+    this.contentHash = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncMetadataTableCompanion.insert({
@@ -1796,6 +1846,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
     this.nextOffset = const Value.absent(),
     this.remoteTotal = const Value.absent(),
     this.lastSuccessAt = const Value.absent(),
+    this.contentHash = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : resourceKey = Value(resourceKey),
        status = Value(status);
@@ -1805,6 +1856,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
     Expression<int>? nextOffset,
     Expression<int>? remoteTotal,
     Expression<DateTime>? lastSuccessAt,
+    Expression<String>? contentHash,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1813,6 +1865,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
       if (nextOffset != null) 'next_offset': nextOffset,
       if (remoteTotal != null) 'remote_total': remoteTotal,
       if (lastSuccessAt != null) 'last_success_at': lastSuccessAt,
+      if (contentHash != null) 'content_hash': contentHash,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1823,6 +1876,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
     Value<int>? nextOffset,
     Value<int?>? remoteTotal,
     Value<DateTime?>? lastSuccessAt,
+    Value<String?>? contentHash,
     Value<int>? rowid,
   }) {
     return SyncMetadataTableCompanion(
@@ -1831,6 +1885,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
       nextOffset: nextOffset ?? this.nextOffset,
       remoteTotal: remoteTotal ?? this.remoteTotal,
       lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
+      contentHash: contentHash ?? this.contentHash,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1855,6 +1910,9 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
     if (lastSuccessAt.present) {
       map['last_success_at'] = Variable<DateTime>(lastSuccessAt.value);
     }
+    if (contentHash.present) {
+      map['content_hash'] = Variable<String>(contentHash.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1869,6 +1927,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
           ..write('nextOffset: $nextOffset, ')
           ..write('remoteTotal: $remoteTotal, ')
           ..write('lastSuccessAt: $lastSuccessAt, ')
+          ..write('contentHash: $contentHash, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6035,6 +6094,7 @@ typedef $$SyncMetadataTableTableCreateCompanionBuilder =
       Value<int> nextOffset,
       Value<int?> remoteTotal,
       Value<DateTime?> lastSuccessAt,
+      Value<String?> contentHash,
       Value<int> rowid,
     });
 typedef $$SyncMetadataTableTableUpdateCompanionBuilder =
@@ -6044,6 +6104,7 @@ typedef $$SyncMetadataTableTableUpdateCompanionBuilder =
       Value<int> nextOffset,
       Value<int?> remoteTotal,
       Value<DateTime?> lastSuccessAt,
+      Value<String?> contentHash,
       Value<int> rowid,
     });
 
@@ -6081,6 +6142,11 @@ class $$SyncMetadataTableTableFilterComposer
     column: $table.lastSuccessAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$SyncMetadataTableTableOrderingComposer
@@ -6116,6 +6182,11 @@ class $$SyncMetadataTableTableOrderingComposer
     column: $table.lastSuccessAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncMetadataTableTableAnnotationComposer
@@ -6147,6 +6218,11 @@ class $$SyncMetadataTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastSuccessAt => $composableBuilder(
     column: $table.lastSuccessAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
     builder: (column) => column,
   );
 }
@@ -6196,6 +6272,7 @@ class $$SyncMetadataTableTableTableManager
                 Value<int> nextOffset = const Value.absent(),
                 Value<int?> remoteTotal = const Value.absent(),
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncMetadataTableCompanion(
                 resourceKey: resourceKey,
@@ -6203,6 +6280,7 @@ class $$SyncMetadataTableTableTableManager
                 nextOffset: nextOffset,
                 remoteTotal: remoteTotal,
                 lastSuccessAt: lastSuccessAt,
+                contentHash: contentHash,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6212,6 +6290,7 @@ class $$SyncMetadataTableTableTableManager
                 Value<int> nextOffset = const Value.absent(),
                 Value<int?> remoteTotal = const Value.absent(),
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncMetadataTableCompanion.insert(
                 resourceKey: resourceKey,
@@ -6219,6 +6298,7 @@ class $$SyncMetadataTableTableTableManager
                 nextOffset: nextOffset,
                 remoteTotal: remoteTotal,
                 lastSuccessAt: lastSuccessAt,
+                contentHash: contentHash,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

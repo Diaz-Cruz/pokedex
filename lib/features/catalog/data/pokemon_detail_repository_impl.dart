@@ -3,13 +3,15 @@ import '../domain/pokemon_detail.dart';
 import '../domain/pokemon_detail_repository.dart';
 import 'datasources/detail_local_data_source.dart';
 import 'detail_sync_service.dart';
+import 'integrity_service.dart';
 import 'mappers/pokemon_detail_mapper.dart';
 
 class PokemonDetailRepositoryImpl implements PokemonDetailRepository {
-  PokemonDetailRepositoryImpl(this._local, this._sync);
+  PokemonDetailRepositoryImpl(this._local, this._sync, this._integrity);
 
   final DetailLocalDataSource _local;
   final DetailSyncService _sync;
+  final IntegrityService _integrity;
 
   @override
   Stream<PokemonDetail?> watchDetail(int id) => _local
@@ -49,6 +51,8 @@ class PokemonDetailRepositoryImpl implements PokemonDetailRepository {
     try {
       await _sync.ensureTypeEfficacy();
       await _sync.syncDetail(id, force: force);
+      // Si no hizo falta descargar, se comprueba que lo guardado siga intacto.
+      await _integrity.checkDetail(id);
     } catch (e) {
       throw toFailure(e);
     }

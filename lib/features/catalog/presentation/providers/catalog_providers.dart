@@ -100,7 +100,9 @@ final catalogViewStateProvider = Provider<CatalogViewState>((ref) {
   if (items.isNotEmpty) {
     return CatalogData(
       items,
-      isSyncing: info.status == SyncStatus.syncing,
+      isSyncing:
+          info.status == SyncStatus.syncing ||
+          info.status == SyncStatus.waitingRetry,
       partial: _partial(info, localCount),
     );
   }
@@ -109,7 +111,9 @@ final catalogViewStateProvider = Provider<CatalogViewState>((ref) {
   return switch (info.status) {
     SyncStatus.failed => CatalogError(ref.watch(catalogRefreshProvider)),
     SyncStatus.completed => const CatalogEmpty(),
-    SyncStatus.idle || SyncStatus.syncing => const CatalogLoading(),
+    SyncStatus.idle ||
+    SyncStatus.syncing ||
+    SyncStatus.waitingRetry => const CatalogLoading(),
   };
 });
 

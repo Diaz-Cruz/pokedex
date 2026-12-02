@@ -17,4 +17,8 @@ abstract interface class PokemonRepository {
   Future<void> refresh({bool force = false});
 
   Future<void> recoverInterruptedSync();
+
+  // Compara lo guardado con lo último verificado de PokeAPI y restaura lo
+  // alterado. Devuelve cuántos recursos se restauraron. Lanza un Failure.
+  Future<int> verifyIntegrity();
 }

@@ -80,6 +80,8 @@ class SyncMetadataTable extends Table {
   IntColumn get nextOffset => integer().withDefault(const Constant(0))();
   IntColumn get remoteTotal => integer().nullable()();
   DateTimeColumn get lastSuccessAt => dateTime().nullable()();
+  // Huella del contenido la última vez que se verificó contra PokeAPI.
+  TextColumn get contentHash => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {resourceKey};

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/connectivity/network_status.dart';
+import '../../core/connectivity/service_status.dart';
 import 'connectivity_banner_state.dart';
 import 'freshness_text.dart';
 
@@ -14,31 +14,56 @@ class ConnectivityBanner extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    final (icon, title, background, foreground) = switch (state.network) {
-      NetworkStatus.online => (
-        Icons.cloud_done_outlined,
-        'En línea',
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
-      NetworkStatus.offline => (
+    final fresh = freshnessText(context, state.lastSuccessAt);
+    final freshLine = fresh[0].toUpperCase() + fresh.substring(1);
+    final syncing = state.isSyncing;
+
+    // Cada estado tiene icono, texto y color propios; la segunda línea dice
+    // de dónde salen los datos y de cuándo son.
+    final (
+      icon,
+      title,
+      detail,
+      background,
+      foreground,
+    ) = switch (state.service) {
+      ServiceStatus.offline => (
         Icons.cloud_off_outlined,
         'Sin conexión',
+        'Datos locales · $fresh',
         scheme.surfaceContainerHighest,
         scheme.onSurface,
       ),
-      NetworkStatus.checking => (
+      ServiceStatus.unavailable => (
+        Icons.warning_amber_rounded,
+        'Servicio no disponible',
+        'Red activa, API sin respuesta · '
+            '${syncing ? 'reintentando' : 'datos locales'}',
+        scheme.error,
+        scheme.onError,
+      ),
+      ServiceStatus.checking => (
         Icons.sync,
         'Comprobando conexión…',
+        freshLine,
         scheme.surfaceContainerHigh,
         scheme.onSurface,
       ),
+      ServiceStatus.online when syncing => (
+        Icons.sync,
+        'Sincronizando…',
+        'En línea · puedes seguir navegando',
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+      ),
+      ServiceStatus.online => (
+        Icons.cloud_done_outlined,
+        'En línea',
+        freshLine,
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
     };
-    final detail = freshnessText(
-      context,
-      state.lastSuccessAt,
-      syncing: state.isSyncing,
-    );
 
     return Semantics(
       container: true,
@@ -84,7 +109,7 @@ class ConnectivityBanner extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (state.isSyncing)
+                if (syncing)
                   LinearProgressIndicator(
                     minHeight: 2,
                     color: foreground,

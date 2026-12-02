@@ -6,6 +6,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/sync/sync_status.dart';
 import '../../domain/catalog_query.dart';
 import '../dto/catalog_page_dto.dart';
+import '../integrity/fingerprint.dart';
 import '../mappers/pokemon_dto_mapper.dart';
 import 'search_term.dart';
 
@@ -112,6 +113,35 @@ class CatalogLocalDataSource {
       ..where(p.isDefault.equals(true));
     return query.watchSingle().map((row) => row.read(count) ?? 0);
   }
+
+  // Todo el catálogo leído de la base, en un orden fijo. Solo entra lo que
+  // viene de PokeAPI: los favoritos quedan fuera.
+  Future<String> catalogFingerprint() async {
+    final rows = await watchCatalog(const CatalogQuery()).first;
+    return fingerprint([
+      for (final r in rows)
+        [
+          r.pokemon.id,
+          r.pokemon.name,
+          r.pokemon.generationId,
+          r.pokemon.baseStatTotal,
+          r.types,
+        ],
+    ]);
+  }
+
+  Future<void> setContentHash(String hash) =>
+      (_db.update(_db.syncMetadataTable)
+            ..where((m) => m.resourceKey.equals(catalogKey)))
+          .write(SyncMetadataTableCompanion(contentHash: Value(hash)));
+
+  // Cualquier recurso que quedó a medias al cerrarse la app. updates avisa
+  // a Drift de la tabla tocada, para que los watch() emitan.
+  Future<int> markInterruptedAsFailed() => _db.customUpdate(
+    "UPDATE sync_metadata SET status = 'failed' "
+    "WHERE status IN ('syncing', 'waitingRetry')",
+    updates: {_db.syncMetadataTable},
+  );
 
   Stream<SyncMetadataRow?> watchMeta() => (_db.select(
     _db.syncMetadataTable,

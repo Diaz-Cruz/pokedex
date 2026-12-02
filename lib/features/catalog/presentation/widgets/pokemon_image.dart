@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/images/pokemon_image_cache.dart';
+
 class PokemonImage extends StatelessWidget {
   const PokemonImage({
     super.key,
@@ -33,6 +35,7 @@ class PokemonImage extends StatelessWidget {
 
     return CachedNetworkImage(
       imageUrl: url,
+      cacheManager: pokemonImageCache,
       width: size,
       height: size,
       memCacheWidth: cacheWidth,

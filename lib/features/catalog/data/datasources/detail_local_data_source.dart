@@ -7,6 +7,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/sync/sync_status.dart';
 import '../dto/pokemon_detail_dto.dart';
+import '../integrity/fingerprint.dart';
 
 typedef AbilityEntryRow = ({AbilityRow ability, PokemonAbilityRow link});
 typedef MoveEntryRow = ({MoveRow move, PokemonMoveRow learn});
@@ -283,6 +284,100 @@ class DetailLocalDataSource {
       efficacy: await _db.select(_db.typeEfficacyTable).get(),
       meta: await getMeta(detailKey(id)),
     );
+  }
+
+  // Huella de todo lo que el detalle trajo de PokeAPI, leído de la base y en
+  // un orden fijo. Devuelve null si el detalle no está descargado.
+  // La imagen principal queda fuera: también la escribe el catálogo.
+  Future<String?> detailFingerprint(int id) async {
+    final d = await _loadDetail(id);
+    if (d == null) return null;
+
+    final pm = _db.pokemonMoveTable;
+    final moves =
+        await (_db.select(pm).join([
+                innerJoin(_db.moveTable, _db.moveTable.id.equalsExp(pm.moveId)),
+              ])
+              ..where(pm.pokemonId.equals(id))
+              ..orderBy([
+                OrderingTerm.asc(pm.moveId),
+                OrderingTerm.asc(pm.versionGroup),
+                OrderingTerm.asc(pm.learnMethod),
+                OrderingTerm.asc(pm.level),
+              ]))
+            .get();
+    final stats = [...d.stats]
+      ..sort((a, b) => a.statName.compareTo(b.statName));
+
+    final p = d.pokemon;
+    return fingerprint([
+      [
+        p.name,
+        p.speciesId,
+        p.isDefault,
+        p.heightDm,
+        p.weightHg,
+        p.shinyUrl,
+        p.generationId,
+        p.baseStatTotal,
+        p.eggGroupsJson,
+        p.gamesJson,
+        p.evolutionChainId,
+      ],
+      [for (final t in d.types) t.name],
+      [
+        for (final s in stats) [s.statName, s.baseStat],
+      ],
+      [
+        for (final a in d.abilities)
+          [
+            a.ability.id,
+            a.ability.name,
+            a.ability.effectSummary,
+            a.link.slot,
+            a.link.isHidden,
+          ],
+      ],
+      [
+        for (final n in d.evolution)
+          [
+            n.speciesId,
+            n.name,
+            n.evolvesFromSpeciesId,
+            n.trigger,
+            n.minLevel,
+            n.item,
+          ],
+      ],
+      [
+        for (final m in moves)
+          [
+            m.readTable(pm).moveId,
+            m.readTable(_db.moveTable).name,
+            m.readTable(pm).versionGroup,
+            m.readTable(pm).learnMethod,
+            m.readTable(pm).level,
+          ],
+      ],
+    ]);
+  }
+
+  Future<void> setContentHash(String key, String hash) =>
+      (_db.update(_db.syncMetadataTable)
+            ..where((m) => m.resourceKey.equals(key)))
+          .write(SyncMetadataTableCompanion(contentHash: Value(hash)));
+
+  // Detalles que alguna vez se verificaron contra PokeAPI.
+  Future<List<int>> verifiedDetailIds() async {
+    final rows =
+        await (_db.select(_db.syncMetadataTable)..where(
+              (m) =>
+                  m.resourceKey.like('pokemon:%') &
+                  (m.status.equalsValue(SyncStatus.completed) |
+                      m.contentHash.isNotNull()),
+            ))
+            .get();
+    return [for (final r in rows) int.parse(r.resourceKey.split(':').last)];
   }
 
   // Filtro y orden en SQL, sobre idx_pokemon_moves_lookup.

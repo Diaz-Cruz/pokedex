@@ -6,11 +6,14 @@ import 'package:pokedex/core/error/failure.dart';
 import 'package:pokedex/features/catalog/domain/catalog_query.dart';
 import 'package:pokedex/features/catalog/data/datasources/catalog_local_data_source.dart';
 import 'package:pokedex/features/catalog/data/datasources/detail_local_data_source.dart';
+import 'package:pokedex/features/catalog/data/catalog_sync_service.dart';
 import 'package:pokedex/features/catalog/data/detail_sync_service.dart';
+import 'package:pokedex/features/catalog/data/integrity_service.dart';
 import 'package:pokedex/features/catalog/data/dto/pokemon_detail_dto.dart';
 import 'package:pokedex/features/catalog/data/pokemon_detail_repository_impl.dart';
 
 import '../../../helpers/detail_fakes.dart';
+import '../../../helpers/fakes.dart';
 
 void main() {
   late AppDatabase db;
@@ -21,9 +24,21 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     remote = FakeDetailRemote();
     final local = DetailLocalDataSource(db);
+    final sync = DetailSyncService(
+      remote,
+      local,
+      now: () => DateTime(2026, 1, 1),
+    );
+    final catalogLocal = CatalogLocalDataSource(db);
     repo = PokemonDetailRepositoryImpl(
       local,
-      DetailSyncService(remote, local, now: () => DateTime(2026, 1, 1)),
+      sync,
+      IntegrityService(
+        catalogLocal,
+        local,
+        CatalogSyncService(FakeRemote([]), catalogLocal),
+        sync,
+      ),
     );
   });
   tearDown(() => db.close());

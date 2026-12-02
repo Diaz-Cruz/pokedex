@@ -45,6 +45,9 @@ class FakeRepository implements PokemonRepository {
 
   @override
   Future<void> recoverInterruptedSync() async {}
+
+  @override
+  Future<int> verifyIntegrity() async => 0;
 }
 
 const pikachu = Pokemon(id: 25, name: 'pikachu', types: ['electric']);

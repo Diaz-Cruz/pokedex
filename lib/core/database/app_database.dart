@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pokedex'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +57,9 @@ class AppDatabase extends _$AppDatabase {
 
         // En la v1 todas las filas son formas por defecto: id == especie.
         await customStatement('UPDATE pokemon SET species_id = id');
+      }
+      if (from < 3) {
+        await m.addColumn(syncMetadataTable, syncMetadataTable.contentHash);
       }
     },
     beforeOpen: (details) async {
