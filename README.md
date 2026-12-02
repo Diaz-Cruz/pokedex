@@ -14,7 +14,7 @@ La app muestra el catálogo de Pokémon en una lista: imagen, número (`#025`), 
 | --- | --- | --- | --- |
 | <img src="docs/capturas/catalogo.png" width="200"> | <img src="docs/capturas/indicador-sin-conexion.png" width="200"> | <img src="docs/capturas/sin-conexion.png" width="200"> | <img src="docs/capturas/indicador-sincronizando.png" width="200"> |
 
-Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle completo: estadísticas, habilidades, evoluciones, debilidades, movimientos, formas, shiny, favorito y una tarjeta para compartir. El catálogo se puede buscar por nombre, filtrar por tipo y generación y ordenar, todo sin conexión, y recuerda esas elecciones entre sesiones. Favoritos tiene su propia pestaña. Trivia y Ajustes son todavía pantallas provisionales.
+Una barra inferior da acceso a cuatro pestañas: Catálogo, Favoritos, Trivia y Ajustes. Tocar un Pokémon del catálogo abre su detalle completo: estadísticas, habilidades, evoluciones, debilidades, movimientos, formas, shiny, favorito y una tarjeta para compartir. El catálogo se puede buscar por nombre, filtrar por tipo y generación y ordenar, todo sin conexión, y recuerda esas elecciones entre sesiones. Favoritos tiene su propia pestaña. Trivia es un juego de siluetas con puntuación, ranking y logros, en español e inglés, que funciona sin conexión. Ajustes reúne las herramientas de evaluación.
 
 En lo alto de todas las pantallas hay un indicador con el estado de la conexión, de cuándo son los datos y si se está sincronizando.
 
@@ -83,7 +83,7 @@ flowchart TD
 - **El router vive en un provider.** `GoRouter` guarda el estado de la navegación. Creado dentro de un `build`, cada reconstrucción de la app (por ejemplo, al cambiar la conexión) crearía uno nuevo y devolvería al usuario al catálogo. `routerProvider` no es `autoDispose`: hay uno solo para toda la vida de la app.
 - **La fila no sabe a dónde navega.** `PokemonTile` recibe `onTap` desde fuera, porque la misma fila irá a una dirección distinta según la pestaña que la use.
 
-Favoritos, Trivia y Ajustes son por ahora pantallas provisionales con un estado vacío explicativo (`EmptyStateView`, en `core/ui`, el mismo que usa el catálogo). Ajustes alojará las herramientas de la demostración: el simulador de API caída y el inspector de la base.
+Los estados vacíos de Favoritos y de la trivia usan `EmptyStateView`, en `core/ui`, el mismo que usa el catálogo.
 
 | Paquete | Rol | Por qué este | Alternativa descartada |
 | --- | --- | --- | --- |
@@ -123,9 +123,10 @@ lib/
     sync/                      estado de la sincronización (SyncStatus) y reintentos con backoff
     network/                   cliente GraphQL, puerta única (GraphQLGateway), salud de la API y URL de sprites
     connectivity/              monitor de Internet y estado del servicio (ServiceStatus)
-    images/                    caché de imágenes en disco
+    images/                    caché de imágenes en disco y qué imágenes hay guardadas (ImageStore)
     debug/                     simulador de API caída e inspector de base
     error/                     tipos de error (Failure) y toFailure
+  l10n/                        textos de la trivia (ARB) y clase generada
   features/
     catalog/
       domain/                  entidades Pokemon y PokemonDetail, contratos y cálculo de debilidades
@@ -146,11 +147,13 @@ lib/
         widgets/               tarjeta y cuadrícula, imagen, chip de tipo, Pokémon Card
           detail/              una sección del detalle por archivo
     favorites/                 repositorio y fuente local de favoritos, pantalla y botón de favorito
-    trivia/                    domain, data, presentation (pantalla provisional)
+    trivia/                    reglas, preguntas y logros (domain), pool y resultados (data), partida y pantalla (presentation)
     settings/                  herramientas de prueba e inspector de base de datos
 test/
   app/                         pruebas del indicador y de la navegación
   core/                        pruebas del esquema, reintentos, estado del servicio e inspector
+  features/                    pruebas por funcionalidad: catálogo, favoritos y trivia
+  l10n/                        pruebas de los textos en los dos idiomas
 ```
 
 Qué va en `core/` y qué va en `features/`: si algo solo lo usa el catálogo, vive en `features/catalog`; si lo usan dos funcionalidades o la app entera, vive en `core`. `core/` no guarda lógica propia de una funcionalidad.
@@ -159,7 +162,7 @@ Se organiza por funcionalidades y no por capas globales para que todo lo del cat
 
 ## Persistencia local
 
-Base SQLite gestionada con Drift, `schemaVersion` 3. Una sola instancia de `AppDatabase` para toda la app, expuesta por `appDatabaseProvider`: Drift notifica los cambios por instancia, así que con dos instancias lo que escribe una no haría re-emitir los `watch()` de la otra.
+Base SQLite gestionada con Drift, `schemaVersion` 4. Una sola instancia de `AppDatabase` para toda la app, expuesta por `appDatabaseProvider`: Drift notifica los cambios por instancia, así que con dos instancias lo que escribe una no haría re-emitir los `watch()` de la otra.
 
 ### Tablas
 
@@ -210,6 +213,19 @@ PK compuesta `(pokemon_id, type_id)`: un Pokémon no puede tener el mismo tipo d
 | `remote_total` | INTEGER, nullable | Cuántos Pokémon hay en PokeAPI |
 | `last_success_at` | DATETIME, nullable | Última sincronización completa |
 | `content_hash` | TEXT, nullable | Huella SHA-256 del contenido la última vez que se verificó (desde la v3) |
+
+**`trivia_results`** y **`trivia_answers`** — datos del usuario, como los favoritos (desde la v4). Ningún sync ni restauración los escribe, y no entran en ninguna huella de integridad: no hay versión remota con la que compararlos.
+
+| Tabla | Columna | Tipo | Motivo |
+| --- | --- | --- | --- |
+| `trivia_results` | `id` | INTEGER, PK autoincremental | La partida solo existe en el teléfono |
+| | `score` | INTEGER | Orden del ranking (índice `idx_trivia_score`) |
+| | `correct_answers`, `total_questions` | INTEGER | Aciertos y preguntas: de aquí salen los logros |
+| | `played_at` | DATETIME | Fecha en el ranking; desempata a igual puntuación |
+| `trivia_answers` | `id` | INTEGER, PK autoincremental | |
+| | `trivia_result_id` | INTEGER, FK → `trivia_results.id` | A qué partida pertenece |
+| | `pokemon_id` | INTEGER, FK → `pokemon.id` | Qué Pokémon salió en la pregunta |
+| | `correct` | BOOLEAN | Si se acertó |
 
 ### Decisiones
 
@@ -321,7 +337,15 @@ La columna es nullable y nace vacía. Los recursos descargados antes no tienen h
 
 Comprobado actualizando la app sobre una base v2 con el catálogo completo, once detalles y dos favoritos: `PRAGMA user_version` pasa a 3, siguen los datos y los favoritos, y tras la primera comprobación todos los recursos tienen su huella.
 
-Las tablas de la trivia llegarán con su propia migración.
+### Migración de la versión 3 a la 4
+
+La versión 4 crea las dos tablas de la trivia y el índice `idx_trivia_score`, en su bloque `if (from < 4)`. No toca ninguna tabla existente.
+
+**Por qué aquí la clave sí es autoincremental.** En el catálogo la clave es el id de PokeAPI porque PokeAPI es la autoridad y el sync debe reconocer la misma fila. Una partida no existe en ningún servidor: su identidad la crea el teléfono al guardarla. La regla es la misma en los dos casos: la clave la decide el dueño del dato.
+
+`idx_trivia_score` sirve al ranking («las 10 mejores»), que ordena por puntuación sin recorrer toda la tabla.
+
+Comprobado actualizando la app sobre una base v3 con el catálogo completo y dos favoritos: `PRAGMA user_version` pasa a 4, existen las dos tablas y el índice, y los favoritos siguen.
 
 ### Imágenes
 
@@ -611,6 +635,7 @@ La detección de alteraciones por huella está en [ADR-002](docs/adr/002-detecci
 | Paquete | Rol | Por qué este | Alternativa descartada |
 | --- | --- | --- | --- |
 | `crypto` | SHA-256 para las huellas de contenido | Paquete oficial de Dart; una línea | Un hash propio (suma o `hashCode`): colisiones fáciles y `hashCode` no es estable entre ejecuciones |
+| `flutter_localizations` + `intl` | Textos de la trivia en español e inglés, con datos tipados y plurales | Herramienta oficial de Flutter (`gen-l10n`): los textos van en archivos ARB y un texto que falta no compila | Un mapa de cadenas por idioma hecho a mano: sin plurales y con errores que solo se ven al ejecutar |
 | `flutter_cache_manager` | Caché de imágenes en disco con límite y vigencia propios | Ya venía con `cached_network_image`; declararlo hace explícito que el código lo configura | Guardar los archivos a mano en el directorio de soporte: mucho código para el mismo resultado |
 
 ## Gestión de conectividad
@@ -867,8 +892,67 @@ La pestaña Favoritos lista los Pokémon marcados, el más reciente primero, con
 - **Navega dentro de su pestaña.** Tocar un favorito abre `/favorites/pokemon/<id>`, no la ruta del catálogo.
 - **El corazón de la tarjeta** va junto al número y la etiqueta de accesibilidad termina en «favorito»: no depende del color.
 
+### Trivia: «¿Quién es este Pokémon?»
+
+Aparece la silueta de un Pokémon y hay que elegir su nombre entre cuatro antes de que se acabe el tiempo. Al terminar se guarda la partida y se muestran el resultado, los logros ganados, el ranking y todos los logros.
+
+| Silueta | Respuesta revelada | Resultado y logro | En inglés |
+| --- | --- | --- | --- |
+| ![Silueta](docs/capturas/trivia-silueta.png) | ![Revelada](docs/capturas/trivia-revelada.png) | ![Resultado](docs/capturas/trivia-resultado.png) | ![Inglés](docs/capturas/trivia-ingles.png) |
+
+**Reglas** (RF-TRV-01, 02 y 05). Están en `TriviaRules`, en el dominio:
+
+| Regla | Valor | Por qué |
+| --- | --- | --- |
+| Preguntas por partida | 10 | Una partida dura menos de tres minutos |
+| Opciones por pregunta | 4 | Se juega con una mano y con lector de pantalla, sin teclear nombres |
+| Tiempo por pregunta | 15 s | Da para leer cuatro nombres y es corto para que haya tensión |
+| Puntos | 100 por acierto + 10 por cada segundo que sobre | Premia saber y premia rapidez; máximo 2 500 por partida |
+| Umbral para jugar | 20 Pokémon con imagen guardada | 10 preguntas sin repetir y margen para que la partida no sea siempre la misma |
+
+**Logros** (RF-TRV-04). Cada umbral es una línea del `enum Achievement`:
+
+| Logro | Se desbloquea al |
+| --- | --- |
+| Primera partida | Jugar 1 partida |
+| Buen ojo | Conseguir 1 500 puntos en una partida (acertar todo con 5 s de sobra de media) |
+| Pokédex viviente | Acertar las 10 preguntas de una partida |
+| Constancia | Jugar 10 partidas |
+| Maestro Pokémon | Acumular 100 aciertos |
+
+Los logros no tienen tabla: se calculan. «10 partidas jugadas» es una consecuencia de los resultados guardados, y guardarlo aparte crearía dos verdades que podrían contradecirse. Una sola consulta con `COUNT`, `MAX` y `SUM` sobre `trivia_results` da las cuatro estadísticas, y es observable: al guardar una partida los logros de la pantalla se actualizan solos. Para celebrar solo los nuevos se comparan las estadísticas de antes y de después de guardar.
+
+**De dónde salen las preguntas y por qué funciona sin conexión** (RF-TRV-05, OF-09). Una pregunta sin imagen no es una pregunta: no hay silueta. Por eso las preguntas solo usan Pokémon cuya imagen ya está en la caché del teléfono, y el umbral cuenta imágenes, no Pokémon: 1 025 Pokémon en la base no sirven sin red si sus imágenes nunca se descargaron. Las tres opciones incorrectas pueden ser cualquier nombre de la base.
+
+```mermaid
+flowchart TD
+    A[Jugar] --> B[Barajar el catálogo y comprobar<br>imágenes hasta reunir 30]
+    B --> C{¿Hay red?}
+    C -- sí --> D[Descargar las que falten<br>desde GitHub, de 6 en 6]
+    C -- no --> E
+    D --> E{¿20 o más con imagen?}
+    E -- no --> F[Mensaje: cuántas hay,<br>cuántas faltan y qué hacer]
+    E -- sí --> G[10 preguntas sin repetir]
+    G --> H[Guardar partida y respuestas<br>en una transacción]
+```
+
+Las imágenes vienen de GitHub, no de PokeAPI: descargarlas no gasta el límite de 100 peticiones por hora. Quedan en la caché, así que la siguiente partida ya puede jugarse sin conexión.
+
+**El tiempo.** Un temporizador descuenta un segundo cada segundo; si llega a cero la pregunta cuenta como fallada. Responder lo detiene, y los segundos que quedaban dan el bono. Otro temporizador muestra la solución 1,5 s y pasa a la siguiente. Mientras se muestra la solución, un segundo toque no cuenta. La lógica vive en `TriviaController`, con estados sellados (inicio, preparando, sin imágenes suficientes, jugando, terminada), no en los widgets.
+
+**La silueta** es la misma imagen con un filtro de color (`BlendMode.srcIn`), no otra imagen. Usa el color del texto del tema, porque una silueta negra no se vería en tema oscuro.
+
+**Si guardar falla**, la partida termina igual con su puntuación y un aviso de que no se guardó.
+
+**Español e inglés** (RF-TRV-06). Los textos están en `lib/l10n/app_es.arb` y `app_en.arb`, y `gen-l10n` genera la clase `AppLocalizations` con un método por texto: los datos van tipados (`triviaNotEnough(int needed, int count)`) y los plurales los resuelve cada idioma («Queda 1 segundo», «Quedan 7 segundos»). La trivia tiene su propio selector ES/EN, guardado en preferencias y aplicado con `Localizations.override` solo a su subárbol: el resto de la app no cambia. Sin elección previa, la trivia está en español. Los nombres de los Pokémon no se traducen: vienen de la API.
+
+**Accesibilidad.** Mientras es silueta el lector de pantalla dice «Silueta de un Pokémon», no el nombre. Acierto y error llevan icono (visto o cruz) y un texto que se anuncia solo («¡Correcto!», «No. Era Pikachu»). El tiempo va en barra y en texto. Los logros distinguen desbloqueado de bloqueado por el icono (trofeo o candado). Los botones van en columna y a todo el ancho para que un nombre largo quepa con el texto ampliado.
+
+Comprobado en el emulador: partida completa con red (descargó las imágenes que faltaban), resultado 4/10 con el logro «Primera partida», fila en `trivia_results` y diez en `trivia_answers`; otra partida en modo avión; y tras forzar el cierre sin red, el ranking, el logro y el idioma elegido siguen ahí.
+
 ### Decisiones de alcance
 
+- **Trivia bilingüe, resto de la app en español.** La trivia en español e inglés es obligatoria (RF-TRV-06); la app entera bilingüe es recomendada (RF-COM-05) y no se hace. La infraestructura ya está: extenderla es pasar los textos de las demás pantallas a los dos archivos ARB, sin cambiar la arquitectura.
 - **«Acceso a regiones o juegos» (RF-DET-10)** se resuelve con la lista de juegos en los que aparece el Pokémon. El mapa ilustrado de regiones (RF-COM-07) es un requisito recomendado y no se implementa: exige ilustraciones y datos de localización que no aportan a lo que evalúa el proyecto, que es el funcionamiento sin conexión.
 - **Filtros por región o habilidad (RF-FIL-02)**: requisito recomendado, no implementado. Las habilidades llegan con el detalle, que se descarga bajo demanda: un filtro por habilidad solo encontraría los Pokémon ya abiertos y daría una respuesta engañosa. Las regiones no están en el modelo local. Añadirlo sería una subconsulta más en `watchCatalog`, igual que la de tipo.
 - **Estadísticas en barras y no en radar.** El enunciado acepta las dos. Las barras se leen mejor en un teléfono, no necesitan dependencias y cada una lleva su número al lado.
@@ -893,11 +977,14 @@ La pestaña Favoritos lista los Pokémon marcados, el más reciente primero, con
 - **Filas añadidas a mano.** Una fila insertada en `pokemon` se detecta como alteración, pero restaurar es un upsert y no la borra.
 - **Estado de la API sin peticiones.** La salud de la API se conoce por la última petición real. Si PokeAPI se cae mientras la app está abierta y sin pedir nada, el indicador sigue en «En línea» hasta la siguiente petición.
 - **Timeout.** Deja de esperar la respuesta pero no cancela la petición HTTP.
+- **El reloj de la trivia no se pausa.** Si se cambia de pestaña a mitad de una pregunta el tiempo sigue corriendo, porque la pestaña sigue viva. La partida se puede abandonar con la X.
+- **Preparar una partida sin conexión con pocas imágenes** revisa la caché de todo el catálogo y tarda unos segundos.
 
 ## Comandos
 
 ```
 dart run build_runner build --delete-conflicting-outputs
+flutter gen-l10n
 flutter test
 flutter test -t network --run-skipped
 flutter analyze

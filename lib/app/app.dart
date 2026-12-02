@@ -11,6 +11,7 @@ import '../core/network/graphql_gateway.dart';
 import '../core/network/remote_exception.dart';
 import '../core/sync/retry.dart';
 import '../features/catalog/presentation/providers/catalog_providers.dart';
+import '../l10n/app_localizations.dart';
 import 'connectivity_banner/connectivity_banner.dart';
 import 'router.dart';
 
@@ -128,6 +129,10 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
         brightness: Brightness.dark,
         appBarTheme: appBarTheme,
       ),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // Español primero: es el idioma al que se cae si el del teléfono no
+      // es ninguno de los dos.
+      supportedLocales: const [Locale('es'), Locale('en')],
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => Column(
         children: [

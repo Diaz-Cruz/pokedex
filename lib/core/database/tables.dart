@@ -201,3 +201,30 @@ class TypeEfficacyTable extends Table {
   @override
   Set<Column> get primaryKey => {attackingTypeId, defendingTypeId};
 }
+
+// Datos del usuario: la partida solo existe en el teléfono, así que el id lo
+// crea el teléfono.
+@DataClassName('TriviaResultRow')
+@TableIndex(name: 'idx_trivia_score', columns: {#score})
+class TriviaResultTable extends Table {
+  @override
+  String get tableName => 'trivia_results';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get score => integer()();
+  IntColumn get correctAnswers => integer()();
+  IntColumn get totalQuestions => integer()();
+  DateTimeColumn get playedAt => dateTime()();
+}
+
+@DataClassName('TriviaAnswerRow')
+class TriviaAnswerTable extends Table {
+  @override
+  String get tableName => 'trivia_answers';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get triviaResultId =>
+      integer().references(TriviaResultTable, #id)();
+  IntColumn get pokemonId => integer().references(PokemonTable, #id)();
+  BoolColumn get correct => boolean()();
+}

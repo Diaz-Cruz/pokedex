@@ -20,6 +20,8 @@ part 'app_database.g.dart';
     PokemonMoveTable,
     EvolutionNodeTable,
     TypeEfficacyTable,
+    TriviaResultTable,
+    TriviaAnswerTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -27,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pokedex'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +62,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(syncMetadataTable, syncMetadataTable.contentHash);
+      }
+      if (from < 4) {
+        await m.createTable(triviaResultTable);
+        await m.createTable(triviaAnswerTable);
+        await m.createIndex(idxTriviaScore);
       }
     },
     beforeOpen: (details) async {
