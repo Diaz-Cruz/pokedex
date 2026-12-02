@@ -70,6 +70,8 @@ class AppDatabase extends _$AppDatabase {
       }
     },
     beforeOpen: (details) async {
+      // SQLite no aplica las claves foráneas por defecto y el ajuste es
+      // por conexión: hay que activarlo cada vez que se abre la base.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );

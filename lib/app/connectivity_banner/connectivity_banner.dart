@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/connectivity/service_status.dart';
+import '../../core/ui/insets.dart';
+import '../../core/ui/status_colors.dart';
 import 'connectivity_banner_state.dart';
 import 'freshness_text.dart';
 
@@ -18,53 +20,53 @@ class ConnectivityBanner extends ConsumerWidget {
     final freshLine = fresh[0].toUpperCase() + fresh.substring(1);
     final syncing = state.isSyncing;
 
-    // Cada estado tiene icono, texto y color propios; la segunda línea dice
-    // de dónde salen los datos y de cuándo son.
-    final (
-      icon,
-      title,
-      detail,
-      background,
-      foreground,
-    ) = switch (state.service) {
+    final ok = StatusColors.ok(scheme.brightness);
+    final warning = StatusColors.warning(scheme.brightness);
+
+    // El fondo es neutro: el estado lo dicen el icono, su color y el texto.
+    // Solo «Servicio no disponible» pinta toda la franja, porque es el único
+    // que debe alarmar. La segunda línea dice de dónde salen los datos.
+    final (icon, title, detail, accent) = switch (state.service) {
       ServiceStatus.offline => (
         Icons.cloud_off_outlined,
         'Sin conexión',
         'Datos locales · $fresh',
-        scheme.surfaceContainerHighest,
-        scheme.onSurface,
+        scheme.onSurfaceVariant,
       ),
       ServiceStatus.unavailable => (
         Icons.warning_amber_rounded,
         'Servicio no disponible',
         'Red activa, API sin respuesta · '
             '${syncing ? 'reintentando' : 'datos locales'}',
-        scheme.error,
         scheme.onError,
       ),
       ServiceStatus.checking => (
         Icons.sync,
         'Comprobando conexión…',
         freshLine,
-        scheme.surfaceContainerHigh,
-        scheme.onSurface,
+        warning,
       ),
       ServiceStatus.online when syncing => (
         Icons.sync,
         'Sincronizando…',
         'En línea · puedes seguir navegando',
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
+        warning,
       ),
       ServiceStatus.online => (
         Icons.cloud_done_outlined,
         'En línea',
         freshLine,
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
+        ok,
       ),
     };
+    final alarm = state.service == ServiceStatus.unavailable;
+    final background = alarm ? scheme.error : scheme.surfaceContainerLowest;
+    final foreground = alarm ? scheme.onError : scheme.onSurface;
+    final muted = alarm ? scheme.onError : scheme.onSurfaceVariant;
 
+    // Barra de estado al pie, como la de un programa de escritorio: una
+    // línea fina que no le quita sitio a la cabecera. Si el texto no cabe
+    // (estado largo, letra ampliada), el detalle baja a una segunda línea.
     return Semantics(
       container: true,
       liveRegion: true,
@@ -73,34 +75,45 @@ class ConnectivityBanner extends ConsumerWidget {
         child: Material(
           color: background,
           child: SafeArea(
-            bottom: false,
+            top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // El borde superior hace de barra de progreso al sincronizar.
+                if (syncing)
+                  LinearProgressIndicator(
+                    minHeight: 2,
+                    color: alarm ? scheme.onError : scheme.primary,
+                    backgroundColor: scheme.outlineVariant,
+                  )
+                else
+                  Container(height: 1, color: scheme.outlineVariant),
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                    horizontal: Insets.m,
+                    vertical: 6,
                   ),
                   child: Row(
                     children: [
-                      Icon(icon, color: foreground, size: 20),
-                      const SizedBox(width: 12),
+                      Icon(icon, color: accent, size: 18),
+                      const SizedBox(width: Insets.s),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
+                        child: Wrap(
+                          spacing: Insets.s,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               title,
-                              style: textTheme.labelLarge?.copyWith(
+                              style: textTheme.labelMedium?.copyWith(
                                 color: foreground,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
                               detail,
                               style: textTheme.bodySmall?.copyWith(
-                                color: foreground,
+                                color: muted,
                               ),
                             ),
                           ],
@@ -109,14 +122,6 @@ class ConnectivityBanner extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (syncing)
-                  LinearProgressIndicator(
-                    minHeight: 2,
-                    color: foreground,
-                    backgroundColor: Colors.transparent,
-                  )
-                else
-                  const SizedBox(height: 2),
               ],
             ),
           ),

@@ -34,6 +34,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             AppShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
+            // Cada rama tiene su propio navegador, y la animación Hero
+            // necesita un controlador en cada uno.
             observers: [HeroController()],
             routes: [
               GoRoute(

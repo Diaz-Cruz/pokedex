@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/contrast.dart';
 import '../../domain/pokemon_detail.dart';
 import '../format/detail_format.dart';
 import '../format/pokemon_format.dart';
@@ -14,13 +15,15 @@ class PokemonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = detail.types.isEmpty
+    final type = detail.types.isEmpty
         ? Colors.grey
         : typeColors[detail.types.first] ?? Colors.grey;
+    // Sobre un degradado un color de texto puede leerse arriba y no abajo.
+    // El extremo claro ya admite texto blanco y el otro es más oscuro aún:
+    // el blanco cumple en toda la tarjeta.
+    final base = darkenForWhiteText(type);
     final dark = Color.lerp(base, Colors.black, 0.35)!;
-    final ink = ThemeData.estimateBrightnessForColor(base) == Brightness.dark
-        ? Colors.white
-        : Colors.black87;
+    const ink = Colors.white;
 
     return Container(
       width: 320,
@@ -34,7 +37,7 @@ class PokemonCard extends StatelessWidget {
         ),
       ),
       child: DefaultTextStyle(
-        style: TextStyle(color: ink, fontSize: 14),
+        style: const TextStyle(color: ink, fontSize: 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

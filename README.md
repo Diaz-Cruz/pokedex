@@ -66,7 +66,7 @@ La navegación es declarativa, con `go_router`: todas las pantallas están en un
 
 ```mermaid
 flowchart TD
-    A[MaterialApp.router<br>builder: indicador global] --> B[AppShell<br>NavigationBar · StatefulShellRoute]
+    A[MaterialApp.router<br>builder: indicador global al pie] --> B[AppShell<br>NavigationBar · StatefulShellRoute]
     B --> C[/catalog<br>Catálogo/]
     B --> D[/favorites<br>Favoritos/]
     B --> E[/trivia<br>Trivia/]
@@ -75,7 +75,7 @@ flowchart TD
     D --> H[pokemon/:id<br>Detalle]
 ```
 
-- **Shell.** `AppShell` no es una pantalla de contenido: dibuja la barra inferior y coloca encima la pestaña activa.
+- **Shell.** `AppShell` no es una pantalla de contenido: dibuja la navegación (barra inferior o riel lateral, según el ancho) y coloca la pestaña activa.
 - **Una pila por pestaña.** Cada pestaña es una rama de `StatefulShellRoute.indexedStack` con su propia pila, y sus pantallas siguen vivas aunque no se vean. Al cambiar de pestaña y volver se conserva la pantalla abierta y la posición de scroll. Tocar la pestaña activa vuelve a su pantalla inicial.
 - **El detalle cuelga de dos ramas.** Se llega a él desde el catálogo y desde favoritos. Si colgara solo del catálogo, tocar un favorito sacaría al usuario de su pestaña. La misma pantalla se declara en `/catalog/pokemon/:id` y en `/favorites/pokemon/:id`.
 - **El detalle recibe el id, no el objeto.** Leerá sus datos de la base observando ese id, igual que el catálogo. Pasar el `Pokemon` por la ruta mostraría una copia que no se actualiza con el sync.
@@ -111,13 +111,16 @@ Los fallos no llevan texto: el mensaje que ve el usuario lo decide la presentaci
 ## Estructura del proyecto
 
 ```
+assets/
+  types/                       iconos de los 18 tipos (SVG) y su licencia
+  fonts/                       fuente Outfit y su licencia
 lib/
   main.dart                    ProviderScope + runApp
-  app/                         MaterialApp.router, tema, indicador de conectividad
+  app/                         MaterialApp.router, indicador de conectividad
     router.dart                mapa de rutas
-    app_shell.dart             barra inferior con las cuatro pestañas
+    app_shell.dart             barra inferior o riel lateral, según el ancho
   core/
-    ui/                        widgets compartidos (EmptyStateView)
+    ui/                        tema, espaciado, contraste, tamaños de ventana, entrada animada, Pokébola y estado vacío
     storage/                   almacén clave–valor para preferencias (KeyValueStore)
     database/                  tablas Drift, AppDatabase y su provider único
     sync/                      estado de la sincronización (SyncStatus) y reintentos con backoff
@@ -144,14 +147,15 @@ lib/
         format/                texto para mostrar: nombres, estadísticas, triggers, etapas
         navigation/            ruta del detalle dentro de la pestaña actual
         screens/               catálogo y detalle
-        widgets/               tarjeta y cuadrícula, imagen, chip de tipo, Pokémon Card
+        widgets/               tarjeta, cuadrícula y su esqueleto de carga, imagen, chip e icono de tipo, Pokémon Card
           detail/              una sección del detalle por archivo
     favorites/                 repositorio y fuente local de favoritos, pantalla y botón de favorito
     trivia/                    reglas, preguntas y logros (domain), pool y resultados (data), partida y pantalla (presentation)
     settings/                  herramientas de prueba e inspector de base de datos
 test/
+  accessibility/               táctiles, etiquetas, contraste y texto al 200 % por pantalla
   app/                         pruebas del indicador y de la navegación
-  core/                        pruebas del esquema, reintentos, estado del servicio e inspector
+  core/                        pruebas del esquema, reintentos, estado del servicio, contraste e inspector
   features/                    pruebas por funcionalidad: catálogo, favoritos y trivia
   l10n/                        pruebas de los textos en los dos idiomas
 ```
@@ -710,7 +714,7 @@ Bajar a "Sin conexión" exige 2 segundos seguidos sin salida; volver a "En líne
 
 ### Indicador global
 
-El indicador se coloca en el `builder` de `MaterialApp.router`, que envuelve al `Router` entero, con el shell y todas las pestañas dentro: toda pantalla, presente o futura, se dibuja debajo de él, ninguna tiene que incluirlo y ninguna puede olvidarlo. Al pasar de una pantalla a cinco no cambió ni una línea del indicador. Cada estado tiene icono y texto, no solo color, y una etiqueta de accesibilidad completa con `liveRegion` para que el lector de pantalla anuncie los cambios. La sincronización se muestra con una barra de 2 px dentro del indicador, sin bloquear nada.
+El indicador se coloca en el `builder` de `MaterialApp.router`, que envuelve al `Router` entero, con el shell y todas las pestañas dentro: toda pantalla, presente o futura, lo lleva, ninguna tiene que incluirlo y ninguna puede olvidarlo. Se dibuja al pie, como la barra de estado de un programa de escritorio: una línea fina bajo la navegación, que no le quita sitio a la cabecera ni empuja el contenido. Si el texto no cabe (estado largo o letra ampliada), el detalle baja a una segunda línea. Al pasar de una pantalla a cinco no cambió ni una línea del indicador. Cada estado tiene icono y texto, no solo color, y una etiqueta de accesibilidad completa con `liveRegion` para que el lector de pantalla anuncie los cambios. La sincronización se muestra con una barra de 2 px dentro del indicador, sin bloquear nada.
 
 ### Reconexión automática
 
@@ -950,12 +954,65 @@ Las imágenes vienen de GitHub, no de PokeAPI: descargarlas no gasta el límite 
 
 Comprobado en el emulador: partida completa con red (descargó las imágenes que faltaban), resultado 4/10 con el logro «Primera partida», fila en `trivia_results` y diez en `trivia_answers`; otra partida en modo avión; y tras forzar el cierre sin red, el ranking, el logro y el idioma elegido siguen ahí.
 
+### Diseño responsivo (RF-CAT-06)
+
+La disposición se decide por el **ancho de la ventana**, con las tres clases de tamaño de Material 3 (`WindowSize`, en `core/ui`). No se pregunta si el dispositivo es una tableta: un teléfono girado también cambia de clase.
+
+| Clase | Ancho | Navegación | Catálogo | Detalle |
+|---|---|---|---|---|
+| Compacto | menos de 600 dp | Barra inferior | Cuadrícula de 2 columnas | Una columna |
+| Mediano | 600 a 839 dp | Riel lateral con la etiqueta debajo | Cuadrícula de 3 columnas | Una columna |
+| Expandido | 840 dp o más | Riel lateral con la etiqueta al lado | Las columnas que quepan | Dos columnas |
+
+| Teléfono | Teléfono en horizontal |
+|---|---|
+| <img src="docs/capturas/responsivo-telefono.png" width="220"> | <img src="docs/capturas/responsivo-horizontal.png" width="520"> |
+
+| Tableta: catálogo | Tableta: detalle en dos columnas |
+|---|---|
+| <img src="docs/capturas/responsivo-tableta.png" width="400"> | <img src="docs/capturas/detalle-tableta.png" width="400"> |
+
+- **Las pantallas no se duplican.** Es el mismo catálogo y el mismo detalle; solo cambia dónde se colocan sus piezas. Las secciones del detalle se construyen una vez y se reparten en una o dos columnas.
+- **La cuadrícula no fija cuántas columnas hay**, sino el ancho máximo de cada tarjeta (220 dp); Flutter calcula cuántas caben. El alto de la celda se multiplica por el tamaño de letra del sistema, para que al 200 % no se corte nada. Sigue construyendo solo las tarjetas visibles.
+- **Barra y riel salen de la misma lista de destinos**, así que no pueden desincronizarse. El riel tiene scroll propio: en un teléfono en horizontal y con letra grande no cabría.
+- **El contenido de lectura tiene ancho máximo** (`ReadableWidth`): la trivia, Ajustes, el inspector y los estados vacíos quedan centrados en una pantalla grande en lugar de estirarse de lado a lado.
+- **El indicador global sigue al pie** en las tres clases: se dibuja en `MaterialApp.builder`, fuera de la navegación.
+
+### Tema y color por tipo (RF-CAT-07, RF-COM-06)
+
+Dos funcionalidades recomendadas implementadas: **tema oscuro** (sigue al del sistema) y **tema dinámico por Pokémon**.
+
+| Tipo fuego, tema claro | El mismo, tema oscuro |
+|---|---|
+| <img src="docs/capturas/detalle-tema-tipo.png" width="220"> | <img src="docs/capturas/detalle-tema-oscuro.png" width="220"> |
+
+Hay un solo tema (`buildTheme`, en `core/ui/app_theme.dart`) que recibe el brillo y un color de acento. Tiene dos partes:
+
+- **Superficies neutras y fijas.** Fondos, tarjetas, líneas y texto son grises definidos a mano, uno por tema. No se derivan del acento: una paleta generada desde el rojo de la marca teñía de rosa el fondo, el indicador, la navegación y los chips. Así el color lo ponen los Pokémon, no la interfaz.
+- **Un acento.** El rojo de la marca en la app y el color del tipo principal en el detalle. Se usa en la barra superior, los botones, la pestaña activa y las barras de estadísticas. Antes de usarlo se ajusta contra la superficie más desfavorable (`contrastingWith`) para que se lea sobre todas, en claro y en oscuro.
+
+Lo que conviene saber:
+
+- **El detalle reconstruye el tema con el color del tipo**, no cambia un color suelto: la barra, la cabecera, los botones y las barras de estadísticas cambian a la vez. Los widgets no tienen colores escritos a mano.
+- **Barra y cabecera forman un solo bloque de color**, y el contenido sube sobre él como una hoja de esquinas redondeadas. Cada sección va en su tarjeta.
+- **El color de la letra del bloque se decide por contraste.** Si el blanco casi se lee sobre el color del tipo, se oscurece un poco y la letra va en blanco (agua, dragón, la marca). Si el color es claro (fuego, eléctrico), oscurecerlo lo dejaría marrón: se conserva vivo y la letra va en negro.
+- **El cambio es un fundido** (`AnimatedTheme`) cuando llega el detalle, sin movimiento en pantalla.
+- **Solo afecta al detalle.** El indicador y la navegación están fuera y conservan el tema de la app.
+- **El indicador de conexión es neutro**, una línea al pie de la pantalla. El estado lo dicen el icono, su color (verde, ámbar, gris) y el texto. Solo «Servicio no disponible» pinta toda la franja, porque es el único que debe alarmar.
+- **El chip elegido se invierte** (fondo del color del texto): se distingue sin depender de un tono.
+
+El espaciado sale de una escala única (`Insets`: 4, 8, 16, 24, 32) en lugar de números sueltos.
+
+### Carga con esqueleto
+
+Mientras llega la primera página, el catálogo muestra la misma cuadrícula con tarjetas vacías que laten, en lugar de un indicador circular. Enseña la forma de lo que va a aparecer y la pantalla no salta al llegar los datos. Con «quitar animaciones» activo en el sistema queda quieto, y para el lector de pantalla es una sola frase («Cargando el catálogo»).
+
 ### Decisiones de alcance
 
 - **Trivia bilingüe, resto de la app en español.** La trivia en español e inglés es obligatoria (RF-TRV-06); la app entera bilingüe es recomendada (RF-COM-05) y no se hace. La infraestructura ya está: extenderla es pasar los textos de las demás pantallas a los dos archivos ARB, sin cambiar la arquitectura.
 - **«Acceso a regiones o juegos» (RF-DET-10)** se resuelve con la lista de juegos en los que aparece el Pokémon. El mapa ilustrado de regiones (RF-COM-07) es un requisito recomendado y no se implementa: exige ilustraciones y datos de localización que no aportan a lo que evalúa el proyecto, que es el funcionamiento sin conexión.
 - **Filtros por región o habilidad (RF-FIL-02)**: requisito recomendado, no implementado. Las habilidades llegan con el detalle, que se descarga bajo demanda: un filtro por habilidad solo encontraría los Pokémon ya abiertos y daría una respuesta engañosa. Las regiones no están en el modelo local. Añadirlo sería una subconsulta más en `watchCatalog`, igual que la de tipo.
-- **Estadísticas en barras y no en radar.** El enunciado acepta las dos. Las barras se leen mejor en un teléfono, no necesitan dependencias y cada una lleva su número al lado.
+- **Estadísticas en barras y en radar.** El enunciado acepta cualquiera de las dos. Se ofrecen ambas con un selector; arranca en barras, que se leen mejor en un teléfono y llevan cada número al lado.
 - **Los efectos de las habilidades están en inglés.** PokeAPI no tiene el texto en español para muchas habilidades.
 
 ### Accesibilidad del detalle
@@ -968,8 +1025,90 @@ Comprobado en el emulador: partida completa con red (descargó las imágenes que
 - Con «quitar animaciones» activado en el sistema, el cambio del corazón es instantáneo.
 - Sin anchos fijos en las filas de estadísticas ni en los filtros: con el texto ampliado, el contenido se reparte o se desplaza en lugar de cortarse.
 
+### Recursos gráficos y licencias
+
+| Recurso | Origen | Licencia | Cómo llega a la app |
+|---|---|---|---|
+| 18 iconos de tipo (SVG) | `partywhale/pokemon-type-icons` | MIT (copia en `assets/types/LICENSE`) | Dentro de la app |
+| Fuente Outfit, cinco pesos | `Outfitio/Outfit-Fonts` | OFL 1.1 (copia en `assets/fonts/OFL.txt`) | Dentro de la app |
+| Artwork oficial y sprite animado | `PokeAPI/sprites` en GitHub | Repositorio CC0; las imágenes son © The Pokémon Company | Descarga y caché en disco |
+| Pokébola | Dibujada en código (`core/ui/pokeball.dart`) | Propia | No es un archivo |
+
+| Catálogo | Filtro de tipo | Animado y radar |
+|---|---|---|
+| <img src="docs/capturas/catalogo.png" width="220"> | <img src="docs/capturas/filtro-tipos.png" width="220"> | <img src="docs/capturas/detalle-animado.png" width="220"> |
+
+- **Lo que se ve siempre va dentro de la app.** Iconos y fuente son archivos del proyecto (unos 400 KB): no dependen de la red ni de la caché. La fuente no se usa a través del paquete `google_fonts`, que la descarga la primera vez y fallaría sin conexión.
+- **Los iconos se adaptaron.** Los originales traen un disco de color y los colores en una hoja de estilos, que `flutter_svg` no interpreta. Se quitó el disco y los colores pasaron a atributos; al dibujarlos se sustituyen por el color que toque (`TypeIcon`), así el mismo archivo sirve en un chip, en una tarjeta y como marca de agua. El icono acompaña siempre al nombre del tipo, nunca lo sustituye.
+- **El sprite animado es opcional.** Se pide con el chip «Animado» del detalle y en la cadena evolutiva. Sale de GitHub, no de PokeAPI, así que no gasta el límite de peticiones, y se guarda en la misma caché que el artwork. Si no existe para ese Pokémon o no hay red, se queda la imagen fija. No se usa en el catálogo: cientos de GIF a la vez hundirían la memoria y la fluidez.
+- **Barras o radar.** Las estadísticas arrancan en barras, que comparan mejor cada valor con su máximo; el selector pasa a un radar, que enseña el perfil de un vistazo. La escala del radar es fija (0 a 255) para que dos Pokémon se puedan comparar, cada eje lleva su número y el lector de pantalla recibe una frase con los seis valores.
+- **Las entradas animadas** (tarjetas de la primera pantalla y secciones del detalle) son un widget propio de 60 líneas, sin dependencias, y no se activan con «quitar animaciones».
+
+| Dependencia | Para qué | Por qué esta |
+|---|---|---|
+| `flutter_svg` | Dibujar los iconos de tipo | Flutter no dibuja SVG por sí solo; permite cambiar los colores al cargar |
+| `fl_chart` | Gráfico radar de estadísticas | Dibuja el radar con rejilla, ejes y etiquetas; hacerlo a mano sería más código que el resto de la sección |
+
+## Accesibilidad
+
+| Requisito | Cómo se cumple | Dónde se verifica |
+|---|---|---|
+| RNF-ACC-01 Semántica | Cada tarjeta se lee como una frase («Número 25, Pikachu, tipo Electric, favorito»); imágenes con etiqueta y la silueta de la trivia sin revelar la respuesta; indicador como región viva; títulos de sección como encabezados; botones de icono con su texto | `labeledTapTargetGuideline` |
+| RNF-ACC-02 Contraste 4,5:1 | Pares de color de `ColorScheme.fromSeed`; superficies neutras con texto fijo; acento ajustado por contraste; texto de tarjetas y chips elegido con la fórmula WCAG | `textContrastGuideline` y prueba de los 18 tipos |
+| RNF-ACC-03 Objetivos de 48 × 48 dp | Botones y chips de Material con zona táctil ampliada; tarjetas y nodos de evolución más grandes que el mínimo | `androidTapTargetGuideline` |
+| RNF-ACC-04 Texto al 200 % | Sin alturas fijas; filas que se reparten o se desplazan; celdas de la cuadrícula que crecen con la letra | Pantallas dibujadas con `TextScaler.linear(2)` |
+| RNF-ACC-05 Estado no solo por color | Indicador con icono y texto; chips con el nombre del tipo; favorito con relleno o contorno; aciertos con icono y frase; logros con trofeo o candado | Revisión con el filtro monocromático de Android |
+
+<img src="docs/capturas/texto-200.png" width="220">
+
+### El contraste de los chips es matemática
+
+El texto sobre un color de tipo es blanco o negro: el que más contraste tenga según la fórmula de WCAG 2.1 (`readableOn`, en `core/ui/contrast.dart`). A medida que el fondo se aclara, el contraste del blanco baja y el del negro sube. Las dos curvas se cruzan cuando el fondo tiene una luminancia de 0,18, y ahí las dos valen 4,58:1. Con cualquier otro fondo, una de las dos es mayor. Elegir la mejor nunca da menos de 4,58:1, **para cualquier color**, no solo para los 18 de los tipos.
+
+Antes se usaba `estimateBrightnessForColor`, una aproximación: el texto blanco sobre el azul del tipo agua quedaba en 3,1:1.
+
+Donde hay texto sobre un fondo que no es plano se aplica la misma idea:
+
+- **Chips sobre una tarjeta de color:** el velo del chip va en el tono contrario al texto (oscuro bajo texto blanco, claro bajo texto negro), así aleja el fondo del color de la letra y el contraste solo puede subir.
+- **Pokémon Card:** el degradado empieza en el color del tipo oscurecido hasta admitir texto blanco y termina en uno más oscuro; el blanco cumple en toda la tarjeta.
+
+### Pruebas automáticas
+
+`test/accessibility/` dibuja el catálogo, el detalle completo, la trivia (inicio y pregunta) y Ajustes, en tema claro y en oscuro, y les pasa las tres comprobaciones de accesibilidad de Flutter. También las dibuja con el texto al doble: un desbordamiento es una excepción y hace fallar la prueba. `test/core/ui/contrast_test.dart` comprueba la fórmula con los 18 tipos y con toda la escala de grises, que las superficies del tema no tienen tinte y que el acento se lee sea cual sea el tipo.
+
+Estas pruebas encontraron fallos antes de llegar al teléfono:
+
+- El `SearchBar` de Material expone al lector de pantalla un campo de 24 dp de alto, la mitad del mínimo. La búsqueda es un `TextField` con la misma forma de píldora y botón para borrar, que sí mide lo que se ve.
+- El fundido entre el tema de la app y el del tipo fallaba porque uno traía la tipografía del idioma aplicada y el otro no. Ahora se le aplica al del tipo antes de animar.
+- El selector de idioma de la trivia medía 40 dp de alto. Ahora cada mitad mide 48.
+
+Y el emulador encontró uno que las pruebas no veían: Android no amplía todos los tamaños de letra por igual (la grande crece menos que la pequeña), así que una celda cuyo alto se escalaba «como una letra de 124» casi no crecía y el texto se salía. El alto se multiplica ahora por lo que crece la letra más pequeña de la tarjeta, y hay una prueba con ese escalado no lineal.
+
+### Movimiento reducido
+
+Con «quitar animaciones» activo: el cambio del corazón es instantáneo, el esqueleto queda quieto y Flutter acorta las transiciones de página. Lo que queda (revelar la silueta, el cambio de color del detalle) son fundidos cortos, sin desplazamiento.
+
+## Calidad
+
+- **Análisis y formato (RNF-CAL-01, 02):** `flutter analyze` sin avisos, con `strict-casts`, `strict-raw-types` y tres reglas añadidas a las recomendadas; código formateado con `dart format`.
+- **Integración continua:** `.github/workflows/ci.yml` ejecuta formato, análisis y todas las pruebas en cada push y cada pull request. Fija la versión de Flutter con la que se desarrolla, porque el formateador cambia entre versiones. La prueba que llama a la API real se omite, así que no gasta el límite de PokeAPI.
+- **Modelo de errores (RNF-CAL-03):** `RemoteException` sellada en la infraestructura, `Failure` sellada en el dominio y `toFailure` como único traductor. Ninguna pantalla importa `remote_exception.dart`.
+- **Comentarios (RNF-CAL-04):** explican el porqué, no el qué. Están en los puntos que alguien podría «simplificar» y romper: claves foráneas activadas por conexión, upsert en lugar de REPLACE, datos y punto de reanudación en la misma transacción, un solo sync por recurso, la subconsulta del filtro de tipo, la huella calculada desde la base, la histéresis del indicador.
+
+## Rendimiento
+
+| Requisito | Dónde |
+|---|---|
+| RNF-REN-01 Listas diferidas | `SliverGrid.builder` en catálogo y favoritos, `SliverList.builder` en movimientos: solo se construye lo visible |
+| RNF-REN-02 Consultas indexadas | Índices del catálogo, del detalle, de los filtros y del ranking, con su `EXPLAIN QUERY PLAN` en «Persistencia local» |
+| RNF-REN-03 Nada costoso en el hilo de la interfaz | SQLite en su propio isolate; la respuesta del detalle se convierte con `Isolate.run` |
+| RNF-REN-04 Memoria de imágenes | Cada imagen se decodifica al tamaño al que se dibuja (`memCacheWidth`); caché en disco con límite de archivos y 60 MB en memoria |
+
+La fluidez durante la sincronización (PA-14, RNF-REN-05) se mide en modo profile, con `flutter run --profile` en un teléfono físico y la pestaña Performance de DevTools. El modo debug no sirve para medir: compila sin optimizar y añade comprobaciones.
+
 ## Limitaciones conocidas
 
+- **Sprites animados.** Solo se ven sin conexión los que ya se vieron con red, y no existen para todos los Pokémon recientes; en ambos casos queda la imagen fija.
 - **Nombres especiales.** El nombre se formatea capitalizando las palabras separadas por guiones, así que `nidoran-f` sale como "Nidoran F" y `mr-mime` como "Mr Mime", sin el símbolo ni el punto.
 - **Tipos en inglés.** Se muestran con el nombre que da la API ("Electric"). La traducción llegará con la internacionalización.
 - **Habilidades, movimientos y juegos en inglés.** Se muestran con el nombre de la API; el efecto de las habilidades no existe en español para muchas de ellas.

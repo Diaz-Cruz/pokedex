@@ -10,6 +10,7 @@ import '../core/network/api_health.dart';
 import '../core/network/graphql_gateway.dart';
 import '../core/network/remote_exception.dart';
 import '../core/sync/retry.dart';
+import '../core/ui/app_theme.dart';
 import '../features/catalog/presentation/providers/catalog_providers.dart';
 import '../l10n/app_localizations.dart';
 import 'connectivity_banner/connectivity_banner.dart';
@@ -109,41 +110,30 @@ class _PokedexAppState extends ConsumerState<PokedexApp> {
       }
     });
 
-    const seed = Color(0xFFE3350D);
-    const appBarTheme = AppBarTheme(
-      backgroundColor: seed,
-      foregroundColor: Colors.white,
-      centerTitle: true,
-      titleTextStyle: TextStyle(
-        color: Colors.white,
-        fontSize: 22,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1,
-      ),
-    );
     return MaterialApp.router(
       title: 'Pokédex',
-      theme: ThemeData(colorSchemeSeed: seed, appBarTheme: appBarTheme),
-      darkTheme: ThemeData(
-        colorSchemeSeed: seed,
-        brightness: Brightness.dark,
-        appBarTheme: appBarTheme,
-      ),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       // Español primero: es el idioma al que se cae si el del teléfono no
       // es ninguno de los dos.
       supportedLocales: const [Locale('es'), Locale('en')],
       routerConfig: ref.watch(routerProvider),
+      // El indicador va aquí y no en una pantalla: envuelve al router
+      // entero, así queda visible en todas, también sobre las hojas
+      // inferiores. Se dibuja al pie, bajo la navegación.
       builder: (context, child) => Column(
         children: [
-          const ConnectivityBanner(),
           Expanded(
+            // El indicador ya ocupa el borde inferior de la pantalla: sin
+            // esto la navegación volvería a dejar ese hueco.
             child: MediaQuery.removePadding(
               context: context,
-              removeTop: true,
+              removeBottom: true,
               child: child!,
             ),
           ),
+          const ConnectivityBanner(),
         ],
       ),
     );

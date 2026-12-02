@@ -100,6 +100,8 @@ Future<void> pumpApp(WidgetTester tester) async {
 }
 
 void main() {
+  group('navegación según el ancho', shellTests);
+
   testWidgets('tocar una fila abre el detalle y Atrás vuelve', (tester) async {
     await pumpApp(tester);
 
@@ -157,5 +159,46 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Estadísticas'), findsNothing);
+  });
+}
+
+// La barra inferior pasa a riel cuando la ventana es ancha.
+void shellTests() {
+  Future<void> pumpAt(WidgetTester tester, double width) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 800);
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    await tester.pump();
+  }
+
+  testWidgets('compacto: barra inferior', (tester) async {
+    await pumpAt(tester, 400);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+  });
+
+  testWidgets('mediano: riel con las etiquetas debajo', (tester) async {
+    await pumpAt(tester, 700);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isFalse,
+    );
+  });
+
+  testWidgets('expandido: riel con las etiquetas al lado, y navega', (
+    tester,
+  ) async {
+    await pumpAt(tester, 1000);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
+      isTrue,
+    );
+
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Simular API caída'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

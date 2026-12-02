@@ -6,6 +6,8 @@ import 'connectivity_monitor.dart';
 import 'network_status.dart';
 
 class NetworkStatusController extends Notifier<NetworkStatus> {
+  // Histéresis: una pérdida de red solo cuenta si dura 2 s. Sin esto el
+  // indicador parpadearía con cada microcorte.
   static const offlineGrace = Duration(seconds: 2);
 
   Timer? _pendingOffline;

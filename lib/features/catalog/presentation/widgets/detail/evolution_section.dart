@@ -93,7 +93,11 @@ class _EvolutionNode extends StatelessWidget {
           child: Column(
             children: [
               // El id de una especie coincide con el de su forma por defecto.
-              PokemonImage(url: officialArtworkUrl(step.speciesId), size: 64),
+              PokemonImage(
+                url: officialArtworkUrl(step.speciesId),
+                animatedUrl: animatedSpriteUrl(step.speciesId),
+                size: 64,
+              ),
               Text(name, textAlign: TextAlign.center),
               if (trigger.isNotEmpty)
                 Text(

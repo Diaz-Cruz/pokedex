@@ -30,6 +30,8 @@ class CatalogSyncService {
 
   Future<void>? _running;
 
+  // Un solo sync a la vez: quien llame mientras hay uno en curso recibe el
+  // mismo Future en lugar de lanzar otro.
   Future<void> sync({bool force = false}) =>
       _running ??= _run(force: force).whenComplete(() => _running = null);
 

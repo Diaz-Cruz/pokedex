@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/error/failure.dart';
 import 'package:pokedex/core/storage/key_value_store.dart';
+import 'package:pokedex/core/ui/pokeball.dart';
 import 'package:pokedex/features/catalog/domain/pokemon.dart';
 import 'package:pokedex/features/catalog/presentation/providers/catalog_providers.dart';
 import 'package:pokedex/features/catalog/presentation/screens/catalog_screen.dart';
+import 'package:pokedex/features/catalog/presentation/widgets/catalog_skeleton.dart';
+import 'package:pokedex/features/catalog/presentation/widgets/pokemon_image.dart';
 import 'package:pokedex/features/favorites/presentation/providers/favorites_providers.dart';
 
 import '../../../helpers/in_memory_store.dart';
@@ -48,15 +51,21 @@ void main() {
     expect(find.text('#025'), findsOneWidget);
     expect(find.text('Pikachu'), findsOneWidget);
     expect(find.text('Electric'), findsOneWidget);
-    expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PokemonImage),
+        matching: find.byType(Pokeball),
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('cargando: indicador de progreso', (tester) async {
+  testWidgets('cargando: esqueleto con la forma del catálogo', (tester) async {
     await tester.pumpWidget(
       harness(const CatalogLoading(), FakeRefreshController()),
     );
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(CatalogSkeleton), findsOneWidget);
   });
 
   testWidgets('error de red: mensaje y Reintentar fuerza un refresh', (

@@ -80,4 +80,40 @@ void main() {
 
     expect(find.text('No evoluciona.'), findsOneWidget);
   });
+
+  testWidgets('radar: se elige con el selector y se anuncia con sus valores', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      host(
+        const StatsSection(
+          stats: [
+            PokemonStat('hp', 35),
+            PokemonStat('attack', 55),
+            PokemonStat('defense', 40),
+            PokemonStat('special-attack', 50),
+            PokemonStat('special-defense', 50),
+            PokemonStat('speed', 90),
+          ],
+          total: 320,
+        ),
+      ),
+    );
+    // Arranca en barras.
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(6));
+
+    await tester.tap(find.text('Radar'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Gráfico radar\. PS 35, Ataque 55.*90')),
+      findsOneWidget,
+    );
+    // El total sigue a la vista en los dos modos.
+    expect(find.text('320'), findsOneWidget);
+    semantics.dispose();
+  });
 }

@@ -25,7 +25,8 @@ class GraphQLGateway {
     try {
       if (isApiDown()) {
         debugPrint('[simulador] $operation: API caída simulada (503)');
-        // Una caída real no falla al instante.
+        // Un 503 y no un corte de red: lo que se demuestra es la API
+        // caída con la red activa. Una caída real no falla al instante.
         await Future<void>.delayed(const Duration(milliseconds: 300));
         throw const ServerErrorException(503);
       }

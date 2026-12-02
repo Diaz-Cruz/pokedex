@@ -147,6 +147,9 @@ class CatalogLocalDataSource {
     _db.syncMetadataTable,
   )..where((m) => m.resourceKey.equals(catalogKey))).watchSingleOrNull();
 
+  // La página y el punto de reanudación se guardan en la misma transacción:
+  // si la app muere a mitad, o quedaron los dos o ninguno, y el sync retoma
+  // justo donde iba.
   Future<void> savePage(
     CatalogPageDto page, {
     required int nextOffset,
@@ -159,6 +162,8 @@ class CatalogLocalDataSource {
     }.values;
 
     return _db.batch((b) {
+      // Upsert y no REPLACE: REPLACE borra la fila y la vuelve a crear, y
+      // con un favorito apuntando a ese Pokémon la clave foránea lo impide.
       b.insertAllOnConflictUpdate(_db.typeTable, [
         for (final t in types) t.toTypeCompanion(),
       ]);

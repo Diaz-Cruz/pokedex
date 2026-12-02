@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/ui/empty_state_view.dart';
+import '../../../../core/ui/insets.dart';
+import '../../../../core/ui/status_colors.dart';
+import '../../../../core/ui/window_size.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../catalog/presentation/format/pokemon_format.dart';
 import '../../../catalog/presentation/widgets/pokemon_image.dart';
@@ -47,39 +50,42 @@ class _TriviaScaffold extends ConsumerWidget {
             : null,
         actions: const [_LanguageToggle(), SizedBox(width: 8)],
       ),
-      body: switch (state) {
-        TriviaIdle() => _Lobby(onStart: game.start),
-        TriviaPreparing() => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(t.triviaPreparing),
-            ],
+      // En pantallas anchas el juego queda centrado, no estirado.
+      body: ReadableWidth(
+        child: switch (state) {
+          TriviaIdle() => _Lobby(onStart: game.start),
+          TriviaPreparing() => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(t.triviaPreparing),
+              ],
+            ),
           ),
-        ),
-        TriviaNotEnough(:final available) => EmptyStateView(
-          icon: Icons.image_not_supported_outlined,
-          message: t.triviaNotEnough(
-            TriviaRules.minPokemonWithImage,
-            available,
+          TriviaNotEnough(:final available) => EmptyStateView(
+            icon: Icons.image_not_supported_outlined,
+            message: t.triviaNotEnough(
+              TriviaRules.minPokemonWithImage,
+              available,
+            ),
+            actionLabel: t.triviaStart,
+            onAction: game.start,
           ),
-          actionLabel: t.triviaStart,
-          onAction: game.start,
-        ),
-        final TriviaPlaying playing => _QuestionView(
-          state: playing,
-          onAnswer: game.answer,
-        ),
-        TriviaFinished(:final result, :final unlocked, :final saved) =>
-          _ResultView(
-            result: result,
-            unlocked: unlocked,
-            saved: saved,
-            onPlayAgain: game.start,
+          final TriviaPlaying playing => _QuestionView(
+            state: playing,
+            onAnswer: game.answer,
           ),
-      },
+          TriviaFinished(:final result, :final unlocked, :final saved) =>
+            _ResultView(
+              result: result,
+              unlocked: unlocked,
+              saved: saved,
+              onPlayAgain: game.start,
+            ),
+        },
+      ),
     );
   }
 }
@@ -103,7 +109,9 @@ class _LanguageToggle extends ConsumerWidget {
           selectedForegroundColor: Colors.black87,
           selectedBackgroundColor: Colors.white,
           side: const BorderSide(color: Colors.white),
-          visualDensity: VisualDensity.compact,
+          // Cada mitad mide al menos 48 de alto: es el mínimo para tocar.
+          minimumSize: const Size(48, 48),
+          tapTargetSize: MaterialTapTargetSize.padded,
         ),
         segments: const [
           ButtonSegment(value: 'es', label: Text('ES')),
@@ -128,33 +136,48 @@ class _Lobby extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Insets.m),
       children: [
-        Icon(Icons.quiz_outlined, size: 56, color: theme.colorScheme.primary),
-        const SizedBox(height: 12),
-        Text(
-          t.triviaWhoIsThis,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          t.triviaRules(
-            TriviaRules.questionsPerGame,
-            TriviaRules.secondsPerQuestion,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(Insets.l),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(
+                  Icons.quiz_outlined,
+                  size: 56,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: Insets.m),
+                Text(
+                  t.triviaWhoIsThis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: Insets.s),
+                Text(
+                  t.triviaRules(
+                    TriviaRules.questionsPerGame,
+                    TriviaRules.secondsPerQuestion,
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: Insets.l),
+                FilledButton.icon(
+                  onPressed: onStart,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(t.triviaStart),
+                ),
+              ],
+            ),
           ),
-          textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: onStart,
-          icon: const Icon(Icons.play_arrow),
-          label: Text(t.triviaStart),
-        ),
-        const SizedBox(height: 24),
-        const _Ranking(),
-        const SizedBox(height: 16),
-        const _Achievements(),
+        const SizedBox(height: Insets.m),
+        const _Panel(child: _Ranking()),
+        const SizedBox(height: Insets.m),
+        const _Panel(child: _Achievements()),
       ],
     );
   }
@@ -174,7 +197,7 @@ class _QuestionView extends StatelessWidget {
     final answerName = formatApiName(q.answer.name);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Insets.m),
       children: [
         Row(
           children: [
@@ -192,7 +215,7 @@ class _QuestionView extends StatelessWidget {
         ExcludeSemantics(
           child: LinearProgressIndicator(
             value: state.secondsLeft / TriviaRules.secondsPerQuestion,
-            minHeight: 8,
+            minHeight: 10,
             borderRadius: BorderRadius.circular(4),
           ),
         ),
@@ -280,30 +303,40 @@ class _OptionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     // Acierto y error se distinguen por el icono, no solo por el color.
-    final icon = !revealed
-        ? null
+    final (icon, tone) = !revealed
+        ? (null, null)
         : isAnswer
-        ? Icons.check_circle
+        ? (Icons.check_circle, StatusColors.ok(scheme.brightness))
         : isChosen
-        ? Icons.cancel
-        : null;
-    const style = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size.fromHeight(48)),
+        ? (Icons.cancel, scheme.error)
+        : (null, null);
+
+    return OutlinedButton(
+      onPressed: revealed ? null : onTap,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(56),
+        backgroundColor: scheme.surfaceContainerLowest,
+        foregroundColor: scheme.onSurface,
+        // Al revelar los botones se desactivan, pero la respuesta tiene que
+        // seguir leyéndose bien.
+        disabledForegroundColor: tone ?? scheme.onSurfaceVariant,
+        side: BorderSide(
+          color: tone ?? scheme.outlineVariant,
+          width: tone == null ? 1 : 2,
+        ),
+        textStyle: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          if (icon != null) Icon(icon),
+        ],
+      ),
     );
-    final onPressed = revealed ? null : onTap;
-    return icon == null
-        ? FilledButton.tonal(
-            onPressed: onPressed,
-            style: style,
-            child: Text(label),
-          )
-        : FilledButton.tonalIcon(
-            onPressed: onPressed,
-            style: style,
-            icon: Icon(icon),
-            label: Text(label),
-          );
   }
 }
 
@@ -325,7 +358,7 @@ class _ResultView extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Insets.m),
       children: [
         Icon(Icons.flag_outlined, size: 56, color: theme.colorScheme.primary),
         const SizedBox(height: 12),
@@ -352,15 +385,14 @@ class _ResultView extends StatelessWidget {
         const SizedBox(height: 12),
         for (final a in unlocked)
           Card(
-            color: theme.colorScheme.tertiaryContainer,
             child: ListTile(
               leading: Icon(
                 Icons.emoji_events,
-                color: theme.colorScheme.onTertiaryContainer,
+                color: StatusColors.warning(theme.brightness),
               ),
               title: Text(
                 t.triviaUnlocked(achievementName(t, a)),
-                style: TextStyle(color: theme.colorScheme.onTertiaryContainer),
+                style: theme.textTheme.titleSmall,
               ),
             ),
           ),
@@ -371,9 +403,9 @@ class _ResultView extends StatelessWidget {
           label: Text(t.triviaPlayAgain),
         ),
         const SizedBox(height: 24),
-        const _Ranking(),
+        const _Panel(child: _Ranking()),
         const SizedBox(height: 16),
-        const _Achievements(),
+        const _Panel(child: _Achievements()),
       ],
     );
   }
@@ -453,4 +485,23 @@ class _AchievementTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Insets.m,
+        Insets.m,
+        Insets.m,
+        Insets.s,
+      ),
+      child: child,
+    ),
+  );
 }
